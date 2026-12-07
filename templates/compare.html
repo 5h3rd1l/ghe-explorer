@@ -1,0 +1,96 @@
+{% from "icons.html" import icon %}
+{% extends "base.html" %}
+{% block title %}Comparing {{ base }}...{{ head }} · {{ owner }}/{{ repo }}{% endblock %}
+{% block content %}
+{% include "repo_nav.html" %}
+
+<div style="margin-bottom:20px;">
+  <h2 style="font-size:18px;margin-bottom:14px;">Compare branches</h2>
+  <form method="get" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+    <label class="muted" style="font-size:13px;">base</label>
+    <select name="base" class="branch-select" style="min-width:160px;">
+      {% for b in branches %}
+      <option value="{{ b }}" {{ 'selected' if b == base else '' }}>{{ b }}</option>
+      {% endfor %}
+    </select>
+    <span class="muted">{{ icon("chevron-right",14) }}</span>
+    <label class="muted" style="font-size:13px;">compare</label>
+    <select name="head" class="branch-select" style="min-width:160px;">
+      <option value="">— choose branch —</option>
+      {% for b in branches %}
+      <option value="{{ b }}" {{ 'selected' if b == head else '' }}>{{ b }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn-sm" style="padding:6px 14px;">Compare</button>
+  </form>
+</div>
+
+{% if compare_error %}
+<p class="error">{{ compare_error }}</p>
+{% elif comparison %}
+
+<div style="display:flex;gap:20px;margin-bottom:20px;font-size:13px;flex-wrap:wrap;">
+  <span>{{ icon("commit",14) }} <strong>{{ commits|length }}</strong> commit{{ 's' if commits|length != 1 else '' }}</span>
+  <span>{{ icon("code",14) }} <strong>{{ files|length }}</strong> file{{ 's' if files|length != 1 else '' }} changed</span>
+  <span class="diff-add">+{{ comparison.ahead_by }}</span> ahead
+  <span class="diff-del">-{{ comparison.behind_by }}</span> behind
+</div>
+
+{# Commits #}
+{% if commits %}
+<ul class="commit-list" style="margin-bottom:24px;">
+{% for c in commits %}
+<li class="commit-row">
+  <div class="commit-avatar">
+    {% if c.author %}
+    <img src="/avatar?login={{ c.author.login }}&s=40" width="20" height="20">
+    {% endif %}
+  </div>
+  <div class="commit-info">
+    <div class="commit-title">
+      <a href="/repo/{{ owner }}/{{ repo }}/commit/{{ c.sha }}">{{ c.commit.message.split('\n')[0] }}</a>
+    </div>
+    <div class="commit-meta">
+      {% if c.author %}<a href="/users/{{ c.author.login }}">{{ c.commit.author.name }}</a>{% else %}{{ c.commit.author.name }}{% endif %}
+      &nbsp;&middot;&nbsp;
+      <time data-utc="{{ c.commit.author.date }}">{{ c.commit.author.date[:10] }}</time>
+    </div>
+  </div>
+  <a class="commit-sha-btn" href="/repo/{{ owner }}/{{ repo }}/commit/{{ c.sha }}">{{ c.sha[:7] }}</a>
+</li>
+{% endfor %}
+</ul>
+{% endif %}
+
+{# Files changed #}
+{% if files %}
+<div class="files-changed-header">
+  {{ icon("code",14) }} Files changed <span class="muted">({{ files|length }})</span>
+  &nbsp;&middot;&nbsp;
+  <span class="diff-add">+{{ files | sum(attribute='additions') }}</span>
+  <span class="diff-del">-{{ files | sum(attribute='deletions') }}</span>
+</div>
+{% for f in files %}
+<details class="diff-file">
+  <summary class="diff-file-header">
+    <span class="diff-file-status diff-file-status-{{ f.status }}">{{ f.status[0].upper() }}</span>
+    <span class="diff-file-name">{{ f.filename }}</span>
+    <span class="muted" style="margin-left:auto;font-size:12px;white-space:nowrap;">
+      <span class="diff-add">+{{ f.additions }}</span>
+      <span class="diff-del">-{{ f.deletions }}</span>
+    </span>
+  </summary>
+  {% if f.patch %}
+  <div class="diff-wrap">
+    <pre class="diff-block">{% for line in f.patch.split('\n') %}<span class="diff-line {{ 'diff-add' if line.startswith('+') else ('diff-del' if line.startswith('-') else ('diff-hunk' if line.startswith('@') else '')) }}">{{ line }}
+</span>{% endfor %}</pre>
+  </div>
+  {% endif %}
+</details>
+{% endfor %}
+{% endif %}
+
+{% elif head %}
+<p class="muted">Select a base and compare branch to see the diff.</p>
+{% endif %}
+{% endblock %}

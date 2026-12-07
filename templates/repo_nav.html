@@ -1,0 +1,66 @@
+{% from "icons.html" import icon %}
+{% set _d = details if details is defined else {} %}
+<div class="repo-header">
+  <div class="breadcrumb">
+    <a href="/org/{{ owner }}">{{ owner }}</a>
+    <span class="sep">&nbsp;/&nbsp;</span>
+    <a href="/repo/{{ owner }}/{{ repo }}/" class="repo-name">{{ repo }}</a>
+    {% if _d.visibility %}
+    <span class="visibility-badge">{{ _d.visibility }}</span>
+    {% endif %}
+  </div>
+  {% if _d.description %}
+  <div class="repo-description">{{ _d.description }}</div>
+  {% endif %}
+  <div class="repo-meta-row">
+    {% if _d.language %}
+    <span class="repo-meta-item">{{ icon("dot", 12) }} {{ _d.language }}</span>
+    {% endif %}
+    {% if _d.pushed_at %}
+    <span class="repo-meta-item">{{ icon("clock", 12) }} Last push {{ _d.pushed_at[:10] }}</span>
+    {% endif %}
+    {% if _d.size is defined %}
+    <span class="repo-meta-item">{{ icon("package", 12) }} {{ '{:,}'.format(_d.size) }} KB</span>
+    {% endif %}
+    {% if _d.open_issues_count %}
+    <span class="repo-meta-item">{{ icon("issue", 12) }} {{ _d.open_issues_count }} open issues</span>
+    {% endif %}
+  </div>
+</div>
+<nav class="repo-nav">
+  <a class="{{ 'active' if active == 'code' else '' }}" href="/repo/{{ owner }}/{{ repo }}/">
+    {{ icon("code") }} Code
+  </a>
+  <a class="{{ 'active' if active == 'issues' else '' }}" href="/repo/{{ owner }}/{{ repo }}/issues">
+    {{ icon("issue") }} Issues
+    {% if issue_count is defined and issue_count %}<span class="badge">{{ issue_count }}</span>{% endif %}
+  </a>
+  <a class="{{ 'active' if active == 'pulls' else '' }}" href="/repo/{{ owner }}/{{ repo }}/pulls">
+    {{ icon("pull-request") }} Pull requests
+    {% if pr_count is defined and pr_count %}<span class="badge">{{ pr_count }}</span>{% endif %}
+  </a>
+  <a class="{{ 'active' if active == 'commits' else '' }}" href="/repo/{{ owner }}/{{ repo }}/commits">
+    {{ icon("commit") }} Commits
+  </a>
+  <a class="{{ 'active' if active == 'branches' else '' }}" href="/repo/{{ owner }}/{{ repo }}/branches">
+    {{ icon("branch") }} Branches
+  </a>
+  <a class="{{ 'active' if active == 'releases' else '' }}" href="/repo/{{ owner }}/{{ repo }}/releases">
+    {{ icon("tag") }} Releases
+  </a>
+  <a class="{{ 'active' if active == 'contributors' else '' }}" href="/repo/{{ owner }}/{{ repo }}/contributors">
+    {{ icon("people") }} Contributors
+  </a>
+  <a class="{{ 'active' if active == 'runs' else '' }}" href="/repo/{{ owner }}/{{ repo }}/runs">
+    {{ icon("actions") }} Actions
+  </a>
+  <a class="{{ 'active' if active == 'tags' else '' }}" href="/repo/{{ owner }}/{{ repo }}/tags">
+    {{ icon("tag") }} Tags
+  </a>
+  <a class="{{ 'active' if active == 'insights' else '' }}" href="/repo/{{ owner }}/{{ repo }}/insights">
+    {{ icon("activity") }} Insights
+  </a>
+  <a class="{{ 'active' if active == 'secrets' else '' }}" href="/repo/{{ owner }}/{{ repo }}/secrets">
+    {{ icon("key") }} Secrets
+  </a>
+</nav>

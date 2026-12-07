@@ -1,0 +1,16 @@
+{% from "icons.html" import icon %}
+<nav class="org-nav">
+  <span class="breadcrumb-part"><a href="/">orgs</a> / {{ org }}</span>
+  <a class="{{ 'active' if active == 'repos' else '' }}" href="/org/{{ org }}">
+    {{ icon("repo") }} Repositories
+  </a>
+  <a class="{{ 'active' if active == 'members' else '' }}" href="/org/{{ org }}/members">
+    {{ icon("people") }} Members
+  </a>
+  <a class="{{ 'active' if active == 'teams' else '' }}" href="/org/{{ org }}/teams">
+    {{ icon("org") }} Teams
+  </a>
+  <a class="{{ 'active' if active == 'security' else '' }}" href="/org/{{ org }}/security">
+    {{ icon("shield") }} Security
+  </a>
+</nav>

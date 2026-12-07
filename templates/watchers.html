@@ -1,0 +1,25 @@
+{% from "icons.html" import icon %}
+{% extends "base.html" %}
+{% block title %}Watchers · {{ owner }}/{{ repo }}{% endblock %}
+{% block content %}
+{% include "repo_nav.html" %}
+<div class="section-head" style="margin-bottom:20px;">
+  <h2>Watchers <span class="muted" style="font-weight:400;">({{ watchers|length }})</span></h2>
+</div>
+{% if watchers %}
+<div class="contrib-grid">
+{% for w in watchers %}
+<a class="contrib-card" href="/users/{{ w.login }}">
+  <div class="contrib-avatar">
+    <img src="/avatar?login={{ w.login }}&s=64" alt="{{ w.login }}" width="32" height="32">
+  </div>
+  <div class="contrib-info">
+    <div class="login">{{ w.login }}</div>
+  </div>
+</a>
+{% endfor %}
+</div>
+{% else %}
+<div class="empty-state">{{ icon("people",24) }}<br>No watchers yet.</div>
+{% endif %}
+{% endblock %}

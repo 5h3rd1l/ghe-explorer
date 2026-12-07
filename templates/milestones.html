@@ -1,0 +1,49 @@
+{% from "icons.html" import icon %}
+{% extends "base.html" %}
+{% block title %}Milestones · {{ owner }}/{{ repo }}{% endblock %}
+{% block content %}
+{% include "repo_nav.html" %}
+<div class="item-list">
+  <div class="item-list-header" style="justify-content:space-between;">
+    <div style="display:flex;gap:16px;">
+      <a class="state-tab {{ 'active' if state == 'open' else '' }}" href="?state=open">{{ icon("dot",14) }} Open</a>
+      <a class="state-tab {{ 'active' if state == 'closed' else '' }}" href="?state=closed">{{ icon("check",14) }} Closed</a>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <a class="btn-sm" href="/repo/{{ owner }}/{{ repo }}/labels">{{ icon("tag",12) }} Labels</a>
+    </div>
+  </div>
+  {% if milestones %}
+  {% for m in milestones %}
+  <div class="item-row" style="flex-direction:column;align-items:flex-start;gap:6px;">
+    <div style="display:flex;align-items:center;gap:10px;width:100%;">
+      <span class="{{ 'item-state-open' if m.state == 'open' else 'item-state-closed' }}" style="font-size:16px;">
+        {{ icon("dot" if m.state == 'open' else "check", 16) }}
+      </span>
+      <span style="font-size:15px;font-weight:600;">{{ m.title }}</span>
+      {% if m.due_on %}
+      <span class="muted" style="font-size:12px;margin-left:auto;">Due {{ m.due_on[:10] }}</span>
+      {% endif %}
+    </div>
+    {% if m.description %}
+    <p class="muted" style="font-size:13px;padding-left:26px;margin:0;">{{ m.description }}</p>
+    {% endif %}
+    <div style="padding-left:26px;width:calc(100% - 26px);">
+      {% set total = m.open_issues + m.closed_issues %}
+      {% set pct = ((m.closed_issues / total) * 100) | round(0) | int if total else 0 %}
+      <div style="display:flex;align-items:center;gap:10px;font-size:12px;color:var(--fg-muted);">
+        <div style="flex:1;height:6px;background:var(--canvas-subtle);border-radius:3px;overflow:hidden;">
+          <div style="height:100%;width:{{ pct }}%;background:var(--success);border-radius:3px;"></div>
+        </div>
+        <span>{{ pct }}%</span>
+        <span>{{ m.open_issues }} open</span>
+        <span>{{ m.closed_issues }} closed</span>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+  {% else %}
+  <div class="empty-state">{{ icon("dot",24) }}<br>No {{ state }} milestones.</div>
+  {% endif %}
+</div>
+{% endblock %}

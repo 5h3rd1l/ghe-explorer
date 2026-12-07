@@ -1,0 +1,68 @@
+{% from "icons.html" import icon %}
+{% extends "base.html" %}
+{% block title %}{{ org }}{% endblock %}
+{% block content %}
+{% include "org_nav.html" %}
+
+{# Org header #}
+<div style="display:flex;gap:20px;align-items:flex-start;margin-bottom:28px;">
+  <img src="/avatar?login={{ org }}&s=80" width="80" height="80" style="border-radius:50%;flex-shrink:0;">
+  <div>
+    <h1 style="font-size:20px;font-weight:600;margin:0 0 4px;">{{ details.name or org }}</h1>
+    <div class="muted" style="font-size:13px;margin-bottom:8px;">{{ org }}</div>
+    {% if details.description %}
+    <p style="font-size:14px;margin:0 0 8px;line-height:1.5;">{{ details.description }}</p>
+    {% endif %}
+    <div style="display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--fg-muted);">
+      {% if details.location %}
+      <span style="display:flex;align-items:center;gap:4px;">{{ icon("dot",12) }} {{ details.location }}</span>
+      {% endif %}
+      {% if details.email %}
+      <span style="display:flex;align-items:center;gap:4px;">{{ icon("key",12) }} {{ details.email }}</span>
+      {% endif %}
+      {% if details.blog %}
+      <a href="{{ details.blog }}" target="_blank" style="display:flex;align-items:center;gap:4px;color:var(--accent);">{{ icon("external-link",12) }} {{ details.blog }}</a>
+      {% endif %}
+      <span style="display:flex;align-items:center;gap:4px;">{{ icon("repo",12) }} {{ (details.total_private_repos or 0) + (details.public_repos or 0) }} repos</span>
+      {% if details.created_at %}
+      <span>Joined {{ details.created_at[:10] }}</span>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if profile_readme_html %}
+<div class="tl-box" style="margin-bottom:28px;">
+  <div class="tl-box-header">{{ icon("repo",14) }} Profile README</div>
+  <div class="tl-box-body md-body">{{ profile_readme_html | safe }}</div>
+</div>
+{% endif %}
+
+<ul class="repo-list">
+{% for r in repos %}
+<li class="repo-list-item">
+  <div class="repo-list-name">
+    {{ icon("repo") }}
+    <a href="/repo/{{ r.owner.login }}/{{ r.name }}/">{{ r.name }}</a>
+    {% if r.private %}
+    <span class="visibility-badge">private</span>
+    {% endif %}
+  </div>
+  {% if r.description %}
+  <div class="repo-list-desc">{{ r.description }}</div>
+  {% endif %}
+  <div class="repo-list-meta">
+    {% if r.language %}
+    <span class="repo-list-meta-item">{{ icon("dot", 12) }} {{ r.language }}</span>
+    {% endif %}
+    {% if r.pushed_at %}
+    <span class="repo-list-meta-item">{{ icon("clock", 12) }} <time data-utc="{{ r.pushed_at }}">{{ r.pushed_at[:10] }}</time></span>
+    {% endif %}
+    {% if r.open_issues_count %}
+    <span class="repo-list-meta-item">{{ icon("issue", 12) }} {{ r.open_issues_count }} open issues</span>
+    {% endif %}
+  </div>
+</li>
+{% endfor %}
+</ul>
+{% endblock %}

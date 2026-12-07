@@ -1,0 +1,34 @@
+{% from "icons.html" import icon %}
+{% extends "base.html" %}
+{% block title %}Teams · {{ org }}{% endblock %}
+{% block content %}
+{% include "org_nav.html" %}
+<div class="section-head" style="margin-bottom:20px;">
+  <h2>Teams <span class="muted" style="font-weight:400;">({{ teams|length }})</span></h2>
+</div>
+{% if teams %}
+<ul class="plain-list">
+{% for t in teams %}
+<li style="display:flex;align-items:center;gap:14px;padding:14px 0;">
+  <div style="width:40px;height:40px;border-radius:50%;background:var(--canvas-subtle);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+    {{ icon("org", 20) }}
+  </div>
+  <div style="flex:1;min-width:0;">
+    <div style="font-size:14px;font-weight:600;margin-bottom:2px;">
+      <a href="https://{{ host }}/orgs/{{ org }}/teams/{{ t.slug }}" target="_blank">{{ t.name }}</a>
+    </div>
+    {% if t.description %}
+    <div class="muted" style="font-size:13px;">{{ t.description }}</div>
+    {% endif %}
+    <div class="muted" style="font-size:12px;margin-top:4px;display:flex;gap:14px;">
+      <span>{{ icon("people", 12) }} {{ t._member_count }} member{{ 's' if t._member_count != 1 else '' }}</span>
+      <span>{{ t.privacy }}</span>
+    </div>
+  </div>
+</li>
+{% endfor %}
+</ul>
+{% else %}
+<div class="empty-state">{{ icon("org", 24) }}<br>No teams found.</div>
+{% endif %}
+{% endblock %}

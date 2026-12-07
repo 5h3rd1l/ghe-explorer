@@ -1,0 +1,89 @@
+{% from "icons.html" import icon %}
+{% extends "base.html" %}
+{% block title %}{{ commit.sha[:7] }} · {{ owner }}/{{ repo }}{% endblock %}
+{% block content %}
+{% include "repo_nav.html" %}
+
+<div style="margin-bottom:24px;">
+  <h1 style="font-size:20px;font-weight:600;margin-bottom:10px;line-height:1.4;">
+    {{ commit.commit.message.split('\n')[0] }}
+  </h1>
+  {% if '\n' in commit.commit.message.strip() %}
+  <div class="code-wrap" style="border-radius:6px;border:1px solid var(--border);margin-bottom:14px;">
+    <pre class="ln-code" style="border:none;padding:12px;font-size:12px;line-height:1.5;white-space:pre-wrap;">{{ commit.commit.message }}</pre>
+  </div>
+  {% endif %}
+
+  <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--border-muted);border-bottom:1px solid var(--border-muted);">
+    {% if commit.author and commit.author.avatar_url %}
+    <img src="/avatar?login={{ commit.author.login }}&s=40" width="20" height="20"
+         style="border-radius:50%;vertical-align:middle;" alt="">
+    {% endif %}
+    <span class="muted"><strong style="color:var(--fg);">{{ commit.commit.author.name }}</strong> committed on {{ commit.commit.author.date[:10] }}</span>
+    <code class="sha" style="background:var(--canvas-subtle);border:1px solid var(--border);border-radius:6px;padding:3px 10px;font-size:12px;">{{ commit.sha }}</code>
+    {% if commit.stats %}
+    <span class="muted" style="margin-left:auto;font-size:13px;">
+      <span style="color:var(--success);">+{{ commit.stats.additions }}</span>
+      &nbsp;
+      <span style="color:var(--danger);">-{{ commit.stats.deletions }}</span>
+      &nbsp; in {{ commit.files|length }} file{{ 's' if commit.files|length != 1 else '' }}
+    </span>
+    {% endif %}
+  </div>
+</div>
+
+{# ── CI Checks ── #}
+{% if check_runs or statuses %}
+<div class="check-runs-bar" style="margin-bottom:20px;">
+  {% set all_checks = check_runs %}
+  {% set pass_count = all_checks | selectattr('conclusion','equalto','success') | list | length %}
+  {% set fail_count = all_checks | selectattr('conclusion','in',['failure','timed_out']) | list | length %}
+  {% set pend_count = all_checks | rejectattr('status','equalto','completed') | list | length %}
+  <div class="check-runs-summary">
+    {% if fail_count %}
+    <span class="cr-dot cr-fail">&#x2715;</span> <strong>{{ fail_count }}</strong> check{{ 's' if fail_count != 1 else '' }} failing
+    {% elif pend_count %}
+    <span class="cr-dot cr-pend">&#x25CF;</span> <strong>{{ pend_count }}</strong> pending
+    {% elif pass_count %}
+    <span class="cr-dot cr-pass">&#x2713;</span> All <strong>{{ pass_count }}</strong> check{{ 's' if pass_count != 1 else '' }} passed
+    {% endif %}
+  </div>
+  {% if check_runs %}
+  <details class="check-runs-list">
+    <summary style="cursor:pointer;font-size:12px;color:var(--accent);">Show checks</summary>
+    {% for cr in check_runs %}
+    <div class="check-run-row">
+      {% if cr.conclusion == 'success' %}<span class="cr-dot cr-pass">&#x2713;</span>
+      {% elif cr.conclusion in ['failure','timed_out'] %}<span class="cr-dot cr-fail">&#x2715;</span>
+      {% else %}<span class="cr-dot cr-pend">&#x25CF;</span>{% endif %}
+      <span class="check-run-name">{{ cr.name }}</span>
+      <span class="muted" style="font-size:12px;">{{ cr.conclusion or cr.status }}</span>
+    </div>
+    {% endfor %}
+  </details>
+  {% endif %}
+</div>
+{% endif %}
+
+{% for f in commit.files %}
+<div style="margin-bottom:20px;">
+  <div class="file-header">
+    <span class="file-name">{{ f.filename }}</span>
+    <span class="file-meta" style="color:{{ 'var(--success)' if f.status == 'added' else ('var(--danger)' if f.status == 'removed' else 'var(--fg-muted)') }};">{{ f.status }}</span>
+    <span class="file-meta">
+      <span style="color:var(--success);">+{{ f.additions }}</span>
+      <span style="color:var(--danger);"> -{{ f.deletions }}</span>
+    </span>
+    <a class="btn-sm" href="/repo/{{ owner }}/{{ repo }}/path/{{ f.filename }}">View file</a>
+  </div>
+  <div class="code-wrap">
+  {% if f.patch %}
+    <pre class="ln-code" style="padding:0;line-height:1.6;">{% for line in f.patch.split('\n') %}<span class="{{ 'diff-line-add' if line.startswith('+') and not line.startswith('+++') else ('diff-line-del' if line.startswith('-') and not line.startswith('---') else ('diff-line-hunk' if line.startswith('@@') else 'diff-line')) }}">{{ line }}
+</span>{% endfor %}</pre>
+  {% else %}
+    <p class="muted" style="padding:12px 16px;font-size:13px;">No diff available.</p>
+  {% endif %}
+  </div>
+</div>
+{% endfor %}
+{% endblock %}

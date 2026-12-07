@@ -1,0 +1,29 @@
+{% from "icons.html" import icon %}
+{% extends "base.html" %}
+{% block title %}Labels · {{ owner }}/{{ repo }}{% endblock %}
+{% block content %}
+{% include "repo_nav.html" %}
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+  <h2 style="margin:0;">Labels <span class="muted" style="font-weight:400;">({{ labels|length }})</span></h2>
+  <a class="btn-sm" href="/repo/{{ owner }}/{{ repo }}/milestones">{{ icon("dot",12) }} Milestones</a>
+</div>
+{% if labels %}
+<ul class="plain-list">
+{% for lbl in labels %}
+<li style="display:flex;align-items:center;gap:14px;padding:10px 0;">
+  <span class="label-chip" style="
+    min-width:100px;text-align:center;
+    background:#{{ lbl.color }}20;
+    border-color:#{{ lbl.color }};
+    color:#{{ lbl.color }};">{{ lbl.name }}</span>
+  <span class="muted" style="font-size:13px;flex:1;">{{ lbl.description or '' }}</span>
+  <a href="/repo/{{ owner }}/{{ repo }}/issues?label={{ lbl.name }}" class="muted" style="font-size:12px;">
+    {{ icon("issue",12) }} issues
+  </a>
+</li>
+{% endfor %}
+</ul>
+{% else %}
+<div class="empty-state">{{ icon("tag",24) }}<br>No labels found.</div>
+{% endif %}
+{% endblock %}

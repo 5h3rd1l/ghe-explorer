@@ -1,0 +1,49 @@
+{% from "icons.html" import icon %}
+{% extends "base.html" %}
+{% block title %}Issues · {{ owner }}/{{ repo }}{% endblock %}
+{% block content %}
+{% include "repo_nav.html" %}
+<div class="item-list">
+  <div class="item-list-header" style="justify-content:space-between;">
+    <div style="display:flex;gap:16px;">
+      <a class="state-tab {{ 'active' if state == 'open' else '' }}" href="?state=open">
+        {{ icon("issue", 14) }} Open
+      </a>
+      <a class="state-tab {{ 'active' if state == 'closed' else '' }}" href="?state=closed">
+        {{ icon("issue-closed", 14) }} Closed
+      </a>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <a class="btn-sm" href="/repo/{{ owner }}/{{ repo }}/labels">{{ icon("tag",12) }} Labels</a>
+      <a class="btn-sm" href="/repo/{{ owner }}/{{ repo }}/milestones">{{ icon("dot",12) }} Milestones</a>
+    </div>
+  </div>
+  {% if issues %}
+  {% for i in issues %}
+  <div class="item-row">
+    <div class="item-state-icon {{ 'item-state-open' if i.state == 'open' else 'item-state-closed' }}">
+      {% if i.state == 'open' %}{{ icon("issue", 16) }}{% else %}{{ icon("issue-closed", 16) }}{% endif %}
+    </div>
+    <div class="item-body">
+      <div class="item-title">
+        <a href="/repo/{{ owner }}/{{ repo }}/issues/{{ i.number }}">#{{ i.number }} {{ i.title }}</a>
+        {% for lbl in i.labels %}
+        <span class="label-chip" style="background:#{{ lbl.color }}20;border-color:#{{ lbl.color }};color:#{{ lbl.color }};">{{ lbl.name }}</span>
+        {% endfor %}
+      </div>
+      <div class="item-sub">
+        {{ i.state }} &middot; opened by <strong>{{ i.user.login }}</strong> &middot; {{ i.created_at[:10] }}
+        {% if i.comments %}&nbsp;&middot;&nbsp; {{ i.comments }} comment{{ 's' if i.comments != 1 else '' }}{% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+  {% else %}
+  <div class="empty-state">{{ icon("issue", 24) }}<br>No {{ state }} issues.</div>
+  {% endif %}
+</div>
+<div class="pager">
+  {% if page > 1 %}<a class="btn-sm" href="?state={{ state }}&page={{ page-1 }}">&larr; Previous</a>{% else %}<span></span>{% endif %}
+  {% if has_next %}<a class="btn-sm" href="?state={{ state }}&page={{ page+1 }}">Next &rarr;</a>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% from "icons.html" import icon %}
+{% extends "base.html" %}
+{% block title %}History · {{ filepath }} · {{ owner }}/{{ repo }}{% endblock %}
+{% block content %}
+{% include "repo_nav.html" %}
+
+<div style="margin-bottom:14px;display:flex;align-items:center;gap:10px;font-size:13px;">
+  <a href="/repo/{{ owner }}/{{ repo }}/">{{ owner }}/{{ repo }}</a>
+  {{ icon("chevron-right",12) }}
+  <span>{{ filepath }}</span>
+  <span class="muted">— History</span>
+  <a class="btn-sm" style="margin-left:auto;" href="/repo/{{ owner }}/{{ repo }}/blame/{{ ref }}/{{ filepath }}">
+    {{ icon("people",12) }} Blame
+  </a>
+  <a class="btn-sm" href="/repo/{{ owner }}/{{ repo }}/tree/{{ ref }}/{{ filepath }}">
+    {{ icon("file",12) }} View file
+  </a>
+</div>
+
+<ul class="commit-list">
+{% for c in commits %}
+<li class="commit-row">
+  <div class="commit-avatar">
+    {% if c.author %}
+    <img src="/avatar?login={{ c.author.login }}&s=40" alt="{{ c.commit.author.name }}" width="20" height="20">
+    {% endif %}
+  </div>
+  <div class="commit-info">
+    <div class="commit-title">
+      <a href="/repo/{{ owner }}/{{ repo }}/commit/{{ c.sha }}">{{ c.commit.message.split('\n')[0] }}</a>
+    </div>
+    <div class="commit-meta">
+      <a href="/users/{{ c.author.login if c.author else '' }}">{{ c.commit.author.name }}</a>
+      &nbsp;&middot;&nbsp;
+      <time data-utc="{{ c.commit.author.date }}">{{ c.commit.author.date[:10] }}</time>
+    </div>
+  </div>
+  <a class="commit-sha-btn" href="/repo/{{ owner }}/{{ repo }}/commit/{{ c.sha }}">{{ c.sha[:7] }}</a>
+</li>
+{% else %}
+<div class="empty-state">{{ icon("commit",24) }}<br>No commit history found.</div>
+{% endfor %}
+</ul>
+<div class="pager">
+  {% if page > 1 %}<a class="btn-sm" href="?page={{ page-1 }}">&larr; Newer</a>{% else %}<span></span>{% endif %}
+  {% if has_next %}<a class="btn-sm" href="?page={{ page+1 }}">Older &rarr;</a>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% from "icons.html" import icon %}
+{% extends "base.html" %}
+{% block title %}Security · {{ org }}{% endblock %}
+{% block content %}
+{% include "org_nav.html" %}
+<div class="section-head">
+  <h2>Members without 2FA
+    {% if total_members is not none %}<span class="muted" style="font-weight:400;">({{ no_2fa|length }} of {{ total_members }})</span>{% endif %}
+  </h2>
+</div>
+{% if no_2fa_error %}<p class="error">{{ no_2fa_error }}</p>
+{% elif no_2fa %}
+  <ul class="plain-list">
+  {% for m in no_2fa %}
+  <li>{{ icon("people", 14) }} <a href="https://{{ host }}/{{ m.login }}" target="_blank">{{ m.login }}</a></li>
+  {% endfor %}
+  </ul>
+{% else %}
+  <p class="muted" style="padding:12px 0;">All members have 2FA enabled.</p>
+{% endif %}
+
+<div class="section-head" style="margin-top:28px;">
+  <h2>Outside collaborators <span class="muted" style="font-weight:400;">({{ outside_collabs|length }})</span></h2>
+</div>
+{% if outside_error %}<p class="error">{{ outside_error }}</p>
+{% elif outside_collabs %}
+  <ul class="plain-list">
+  {% for c in outside_collabs %}
+  <li>{{ icon("people", 14) }} <a href="https://{{ host }}/{{ c.login }}" target="_blank">{{ c.login }}</a></li>
+  {% endfor %}
+  </ul>
+{% else %}
+  <p class="muted" style="padding:12px 0;">No outside collaborators.</p>
+{% endif %}
+
+<div class="section-head" style="margin-top:28px;">
+  <h2>Org Actions secrets <span class="muted" style="font-weight:400;">({{ org_secrets|length }})</span></h2>
+</div>
+{% if secrets_error %}<p class="error">{{ secrets_error }}</p>
+{% elif org_secrets %}
+  <ul class="plain-list">
+  {% for s in org_secrets %}
+  <li style="display:flex;justify-content:space-between;">
+    <span>{{ icon("key", 14) }} <strong>{{ s.name }}</strong></span>
+    <span class="muted">{{ s.visibility }} &middot; {{ s.updated_at[:10] }}</span>
+  </li>
+  {% endfor %}
+  </ul>
+{% else %}
+  <p class="muted" style="padding:12px 0;">None.</p>
+{% endif %}
+
+<div class="section-head" style="margin-top:28px;">
+  <h2>Org Actions variables <span class="muted" style="font-weight:400;">({{ org_vars|length }})</span></h2>
+</div>
+{% if vars_error %}<p class="error">{{ vars_error }}</p>
+{% elif org_vars %}
+  <ul class="plain-list">
+  {% for v in org_vars %}
+  <li>{{ icon("key", 14) }} <strong>{{ v.name }}</strong> = <code>{{ v.value }}</code></li>
+  {% endfor %}
+  </ul>
+{% else %}
+  <p class="muted" style="padding:12px 0;">None.</p>
+{% endif %}
+{% endblock %}

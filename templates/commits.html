@@ -1,0 +1,32 @@
+{% from "icons.html" import icon %}
+{% extends "base.html" %}
+{% block title %}Commits · {{ owner }}/{{ repo }}{% endblock %}
+{% block content %}
+{% include "repo_nav.html" %}
+<ul class="commit-list">
+{% for c in commits %}
+<li class="commit-row">
+  <div class="commit-avatar">
+    {% if c.author and c.author.avatar_url %}
+    <img src="/avatar?login={{ c.author.login }}&s=40" alt="{{ c.commit.author.name }}" width="20" height="20">
+    {% endif %}
+  </div>
+  <div class="commit-info">
+    <div class="commit-title">
+      <a href="/repo/{{ owner }}/{{ repo }}/commit/{{ c.sha }}">{{ c.commit.message.split('\n')[0] }}</a>
+    </div>
+    <div class="commit-meta">
+      {% if c.author %}<a href="/users/{{ c.author.login }}">{{ c.commit.author.name }}</a>{% else %}{{ c.commit.author.name }}{% endif %}
+      &nbsp;&middot;&nbsp;
+        <time data-utc="{{ c.commit.author.date }}">{{ c.commit.author.date[:10] }}</time>
+    </div>
+  </div>
+  <a class="commit-sha-btn" href="/repo/{{ owner }}/{{ repo }}/commit/{{ c.sha }}">{{ c.sha[:7] }}</a>
+</li>
+{% endfor %}
+</ul>
+<div class="pager">
+  {% if page > 1 %}<a class="btn-sm" href="?page={{ page-1 }}&ref={{ current_ref }}">&larr; Newer</a>{% else %}<span></span>{% endif %}
+  {% if has_next %}<a class="btn-sm" href="?page={{ page+1 }}&ref={{ current_ref }}">Older &rarr;</a>{% endif %}
+</div>
+{% endblock %}

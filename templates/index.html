@@ -1,0 +1,55 @@
+{% from "icons.html" import icon %}
+{% extends "base.html" %}
+{% block title %}Organizations{% endblock %}
+{% block content %}
+<div class="section-head" style="margin-bottom:24px;">
+  <div>
+    <h1 style="margin:0;font-size:20px;font-weight:600;">Organizations</h1>
+    <p class="muted" style="margin:4px 0 0;font-size:13px;">{{ orgs|length }} organization{{ 's' if orgs|length != 1 else '' }} on {{ host }}</p>
+  </div>
+  <a href="/recent" class="btn-sm">{{ icon("activity", 14) }} Recent activity</a>
+</div>
+
+<div class="org-list">
+{% for org in orgs %}
+<a class="org-row" href="/org/{{ org.login }}">
+  <div class="org-avatar-wrap">
+    <img src="/avatar?login={{ org.login }}&s=48" alt="{{ org.login }}" width="48" height="48" class="org-avatar">
+  </div>
+  <div class="org-body">
+    <div class="org-name-row">
+      <span class="org-name">{{ org.name }}</span>
+      <span class="org-login muted">{{ org.login }}</span>
+    </div>
+    {% if org.description %}
+    <p class="org-desc">{{ org.description }}</p>
+    {% endif %}
+    <div class="org-meta">
+      <span class="org-meta-item">
+        {{ icon("lock", 12) }} {{ org.private_repos }} private
+      </span>
+      <span class="org-meta-item">
+        {{ icon("repo", 12) }} {{ org.public_repos }} public
+      </span>
+      {% if org.members_count %}
+      <span class="org-meta-item">
+        {{ icon("people", 12) }} {{ org.members_count }} member{{ 's' if org.members_count != 1 else '' }}
+      </span>
+      {% endif %}
+      {% if org.location %}
+      <span class="org-meta-item">
+        {{ icon("dot", 12) }} {{ org.location }}
+      </span>
+      {% endif %}
+      {% if org.created_at %}
+      <span class="org-meta-item muted">
+        Created {{ org.created_at }}
+      </span>
+      {% endif %}
+    </div>
+  </div>
+  <div class="org-arrow">{{ icon("chevron-right", 16) }}</div>
+</a>
+{% endfor %}
+</div>
+{% endblock %}

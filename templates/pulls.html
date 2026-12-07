@@ -1,0 +1,48 @@
+{% from "icons.html" import icon %}
+{% extends "base.html" %}
+{% block title %}Pull requests · {{ owner }}/{{ repo }}{% endblock %}
+{% block content %}
+{% include "repo_nav.html" %}
+<div class="item-list">
+  <div class="item-list-header">
+    <a class="state-tab {{ 'active' if state == 'open' else '' }}" href="?state=open">
+      {{ icon("pull-request", 14) }} Open
+    </a>
+    <a class="state-tab {{ 'active' if state == 'closed' else '' }}" href="?state=closed">
+      {{ icon("x-circle", 14) }} Closed
+    </a>
+  </div>
+  {% if pulls %}
+  {% for p in pulls %}
+  <div class="item-row">
+    <div class="item-state-icon {{ 'item-state-merged' if p.merged_at else ('item-state-open' if p.state == 'open' else 'item-state-closed') }}">
+      {% if p.merged_at %}{{ icon("git-merge", 16) }}
+      {% elif p.state == 'open' %}{{ icon("pull-request", 16) }}
+      {% else %}{{ icon("x-circle", 16) }}{% endif %}
+    </div>
+    <div class="item-body">
+      <div class="item-title">
+        <a href="/repo/{{ owner }}/{{ repo }}/pull/{{ p.number }}">#{{ p.number }} {{ p.title }}</a>
+        {% for lbl in p.labels %}
+        <span class="label-chip" style="background:#{{ lbl.color }}20;border-color:#{{ lbl.color }};color:#{{ lbl.color }};">{{ lbl.name }}</span>
+        {% endfor %}
+      </div>
+      <div class="item-sub">
+        {{ p.state }} &middot; opened by <strong>{{ p.user.login }}</strong> &middot; {{ p.created_at[:10] }}
+        {% if p.head %}&nbsp;&middot;&nbsp; <code>{{ p.head.label }}</code> &rarr; <code>{{ p.base.label }}</code>{% endif %}
+      </div>
+    </div>
+    {% if p.head and p.head.sha %}
+    <a class="item-sha-link" href="/repo/{{ owner }}/{{ repo }}/commits?ref={{ p.head.sha }}">{{ p.head.sha[:7] }}</a>
+    {% endif %}
+  </div>
+  {% endfor %}
+  {% else %}
+  <div class="empty-state">{{ icon("pull-request", 24) }}<br>No {{ state }} pull requests.</div>
+  {% endif %}
+</div>
+<div class="pager">
+  {% if page > 1 %}<a class="btn-sm" href="?state={{ state }}&page={{ page-1 }}">&larr; Previous</a>{% else %}<span></span>{% endif %}
+  {% if has_next %}<a class="btn-sm" href="?state={{ state }}&page={{ page+1 }}">Next &rarr;</a>{% endif %}
+</div>
+{% endblock %}

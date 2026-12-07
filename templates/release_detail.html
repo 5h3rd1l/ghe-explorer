@@ -1,0 +1,84 @@
+{% from "icons.html" import icon %}
+{% extends "base.html" %}
+{% block title %}{{ rel.name or rel.tag_name }} · {{ owner }}/{{ repo }}{% endblock %}
+{% block content %}
+{% include "repo_nav.html" %}
+
+<div class="detail-header">
+  <h1 class="detail-title">{{ rel.name or rel.tag_name }}</h1>
+  <div class="detail-meta-row">
+    {% if rel.prerelease %}
+    <span class="state-badge" style="background:#2d2214;color:var(--attention);">Pre-release</span>
+    {% elif rel.draft %}
+    <span class="state-badge" style="background:var(--canvas-subtle);color:var(--fg-muted);">Draft</span>
+    {% else %}
+    <span class="state-badge state-open">Latest release</span>
+    {% endif %}
+    <span class="muted">
+      {{ icon("tag",12) }} <code>{{ rel.tag_name }}</code>
+      &middot; published by <a href="/users/{{ rel.author.login }}"><strong>{{ rel.author.login }}</strong></a>
+      &middot; <time data-utc="{{ rel.published_at }}">{{ rel.published_at[:10] }}</time>
+    </span>
+  </div>
+</div>
+
+<div class="detail-layout">
+  <div class="detail-main">
+    <div class="tl-box">
+      <div class="tl-box-header">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <img src="/avatar?login={{ rel.author.login }}&s=24" width="24" height="24" style="border-radius:50%;">
+          <a href="/users/{{ rel.author.login }}"><strong>{{ rel.author.login }}</strong></a>
+          <span class="muted">released this</span>
+          <time data-utc="{{ rel.published_at }}" class="muted">{{ rel.published_at[:10] }}</time>
+        </div>
+      </div>
+      <div class="tl-box-body md-body">
+        {% if rel.body_html %}{{ rel.body_html | safe }}
+        {% else %}<em class="muted">No release notes provided.</em>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <aside class="detail-side">
+    <div class="side-section">
+      <div class="side-label">Assets</div>
+      {% if rel.assets %}
+      {% for asset in rel.assets %}
+      <div style="margin-bottom:8px;">
+        <a href="/repo/{{ owner }}/{{ repo }}/raw/{{ rel.tag_name }}/{{ asset.name }}"
+           style="font-size:13px;display:flex;align-items:center;gap:6px;">
+          {{ icon("package",14) }} {{ asset.name }}
+        </a>
+        <div class="muted" style="font-size:11px;padding-left:20px;">
+          {{ (asset.size / 1024 / 1024) | round(2) }} MB &middot; {{ asset.download_count }} downloads
+        </div>
+      </div>
+      {% endfor %}
+      {% else %}
+      <span class="muted" style="font-size:12px;">Source code (zip/tar.gz)</span>
+      {% endif %}
+    </div>
+
+    <div class="side-section">
+      <div class="side-label">Source</div>
+      <div style="font-size:12px;line-height:2;">
+        <a href="https://{{ host }}/{{ owner }}/{{ repo }}/archive/refs/tags/{{ rel.tag_name }}.zip"
+           style="display:flex;align-items:center;gap:5px;">
+          {{ icon("package",12) }} Source code (zip)
+        </a>
+        <a href="https://{{ host }}/{{ owner }}/{{ repo }}/archive/refs/tags/{{ rel.tag_name }}.tar.gz"
+           style="display:flex;align-items:center;gap:5px;">
+          {{ icon("package",12) }} Source code (tar.gz)
+        </a>
+      </div>
+    </div>
+
+    <div class="side-section">
+      <a href="{{ rel.html_url }}" target="_blank" class="muted" style="font-size:12px;display:flex;align-items:center;gap:4px;">
+        {{ icon("external-link",12) }} View on {{ host }}
+      </a>
+    </div>
+  </aside>
+</div>
+{% endblock %}

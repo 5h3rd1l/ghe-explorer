@@ -1,0 +1,149 @@
+{% from "icons.html" import icon %}
+{% extends "base.html" %}
+{% block title %}{{ issue.title }} · #{{ number }} · {{ owner }}/{{ repo }}{% endblock %}
+{% block content %}
+{% include "repo_nav.html" %}
+
+{# ── Header ── #}
+<div class="detail-header">
+  <h1 class="detail-title">
+    {{ issue.title }}
+    <span class="detail-number muted">#{{ number }}</span>
+  </h1>
+  <div class="detail-meta-row">
+    <span class="state-badge state-{{ issue.state }}">
+      {% if issue.state == 'open' %}{{ icon("issue", 14) }} Open
+      {% else %}{{ icon("issue-closed", 14) }} Closed{% endif %}
+    </span>
+    <span class="muted">
+      <strong>{{ issue.user.login }}</strong> opened this issue
+      <time data-utc="{{ issue.created_at }}">{{ issue.created_at[:10] }}</time>
+      &middot; {{ comments|length + 1 }} comment{{ 's' if (comments|length + 1) != 1 else '' }}
+    </span>
+  </div>
+</div>
+
+{# ── Two-column: timeline + sidebar ── #}
+<div class="detail-layout">
+  <div class="detail-main">
+
+    {# Original post #}
+    {% set op = issue %}
+    <div class="timeline-item">
+      <img src="/avatar?login={{ op.user.login }}&s=40" width="40" height="40" class="tl-avatar">
+      <div class="tl-box">
+        <div class="tl-box-header">
+          <strong>{{ op.user.login }}</strong>
+          <span class="muted" style="font-size:12px;">
+            <time data-utc="{{ op.created_at }}">{{ op.created_at[:10] }}</time>
+          </span>
+        </div>
+        <div class="tl-box-body md-body">
+          {% if op.body_html %}{{ op.body_html | safe }}{% else %}<em class="muted">No description provided.</em>{% endif %}
+        </div>
+      </div>
+    </div>
+
+    {# Interleave comments and events by date #}
+    {% set all_items = [] %}
+    {% for c in comments %}{% set _ = all_items.append({'type':'comment','data':c,'date':c.created_at}) %}{% endfor %}
+    {% for e in events %}{% set _ = all_items.append({'type':'event','data':e,'date':e.created_at}) %}{% endfor %}
+    {% set all_items = all_items | sort(attribute='date') %}
+
+    {% for item in all_items %}
+    {% if item.type == 'comment' %}
+    {% set c = item.data %}
+    <div class="timeline-item">
+      <img src="/avatar?login={{ c.user.login }}&s=40" width="40" height="40" class="tl-avatar">
+      <div class="tl-box">
+        <div class="tl-box-header">
+          <strong>{{ c.user.login }}</strong>
+          <span class="muted" style="font-size:12px;">
+            <time data-utc="{{ c.created_at }}">{{ c.created_at[:10] }}</time>
+          </span>
+        </div>
+        <div class="tl-box-body md-body">{{ c.body_html | safe }}</div>
+      </div>
+    </div>
+    {% else %}
+    {% set e = item.data %}
+    {% if e.event in ('labeled','unlabeled','closed','reopened','assigned','unassigned','merged','referenced','renamed') %}
+    <div class="tl-event">
+      <span class="tl-event-icon">
+        {% if e.event == 'closed' %}{{ icon("x-circle",14) }}
+        {% elif e.event == 'reopened' %}{{ icon("issue",14) }}
+        {% elif e.event in ('labeled','unlabeled') %}{{ icon("tag",14) }}
+        {% elif e.event in ('assigned','unassigned') %}{{ icon("people",14) }}
+        {% elif e.event == 'merged' %}{{ icon("git-merge",14) }}
+        {% elif e.event == 'renamed' %}{{ icon("code",14) }}
+        {% else %}{{ icon("dot",14) }}{% endif %}
+      </span>
+      <span class="tl-event-text">
+        <strong>{{ e.actor.login if e.actor else '?' }}</strong>
+        {% if e.event == 'labeled' %}added label
+          <span class="label-chip" style="background:#{{ e.label.color }}20;border-color:#{{ e.label.color }};color:#{{ e.label.color }};">{{ e.label.name }}</span>
+        {% elif e.event == 'unlabeled' %}removed label
+          <span class="label-chip" style="background:#{{ e.label.color }}20;border-color:#{{ e.label.color }};color:#{{ e.label.color }};">{{ e.label.name }}</span>
+        {% elif e.event == 'closed' %}closed this
+        {% elif e.event == 'reopened' %}reopened this
+        {% elif e.event == 'assigned' %}assigned {{ e.assignee.login if e.assignee else '' }}
+        {% elif e.event == 'unassigned' %}unassigned {{ e.assignee.login if e.assignee else '' }}
+        {% elif e.event == 'merged' %}merged this
+        {% elif e.event == 'renamed' %}renamed from <em>{{ e.rename.from }}</em> to <em>{{ e.rename.to }}</em>
+        {% else %}{{ e.event }}{% endif %}
+        <span class="muted" style="font-size:11px;"><time data-utc="{{ e.created_at }}">{{ e.created_at[:10] }}</time></span>
+      </span>
+    </div>
+    {% endif %}
+    {% endif %}
+    {% endfor %}
+
+  </div>{# /detail-main #}
+
+  {# ── Sidebar ── #}
+  <aside class="detail-side">
+
+    <div class="side-section">
+      <div class="side-label">Assignees</div>
+      {% if issue.assignees %}
+        {% for a in issue.assignees %}
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+          <img src="/avatar?login={{ a.login }}&s=20" width="20" height="20" style="border-radius:50%;">
+          <span style="font-size:13px;">{{ a.login }}</span>
+        </div>
+        {% endfor %}
+      {% else %}
+        <span class="muted" style="font-size:12px;">No one assigned</span>
+      {% endif %}
+    </div>
+
+    <div class="side-section">
+      <div class="side-label">Labels</div>
+      {% if issue.labels %}
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+        {% for lbl in issue.labels %}
+        <span class="label-chip" style="background:#{{ lbl.color }}20;border-color:#{{ lbl.color }};color:#{{ lbl.color }};">{{ lbl.name }}</span>
+        {% endfor %}
+        </div>
+      {% else %}
+        <span class="muted" style="font-size:12px;">None yet</span>
+      {% endif %}
+    </div>
+
+    {% if issue.milestone %}
+    <div class="side-section">
+      <div class="side-label">Milestone</div>
+      <span style="font-size:13px;">{{ icon("dot", 12) }} {{ issue.milestone.title }}</span>
+    </div>
+    {% endif %}
+
+    <div class="side-section">
+      <div class="side-label">Linked</div>
+      <a href="{{ issue.html_url }}" target="_blank" class="muted" style="font-size:12px;display:flex;align-items:center;gap:4px;">
+        {{ icon("external-link", 12) }} View on {{ host }}
+      </a>
+    </div>
+
+  </aside>
+</div>
+{% endblock %}

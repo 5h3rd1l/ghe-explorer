@@ -1,0 +1,28 @@
+{% from "icons.html" import icon %}
+{% extends "base.html" %}
+{% block title %}Contributors · {{ owner }}/{{ repo }}{% endblock %}
+{% block content %}
+{% include "repo_nav.html" %}
+<div class="section-head">
+  <h2>Contributors <span class="muted" style="font-weight:400;">({{ contributors|length }})</span></h2>
+</div>
+{% if contributors %}
+<div class="contrib-grid">
+{% for c in contributors %}
+<a class="contrib-card" href="/users/{{ c.login }}">
+  <div class="contrib-avatar">
+    {% if c.avatar_url %}
+    <img src="/avatar?login={{ c.login }}&s=64" alt="{{ c.login }}" width="32" height="32">
+    {% endif %}
+  </div>
+  <div class="contrib-info">
+    <div class="login">{{ c.login }}</div>
+    <div class="commits">{{ c.contributions }} commit{{ 's' if c.contributions != 1 else '' }}</div>
+  </div>
+</a>
+{% endfor %}
+</div>
+{% else %}
+<div class="empty-state">{{ icon("people", 24) }}<br>No contributor data available.</div>
+{% endif %}
+{% endblock %}

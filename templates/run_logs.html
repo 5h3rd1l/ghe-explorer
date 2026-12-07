@@ -1,0 +1,37 @@
+{% from "icons.html" import icon %}
+{% extends "base.html" %}
+{% block title %}Run {{ run.id }} · {{ owner }}/{{ repo }}{% endblock %}
+{% block content %}
+{% include "repo_nav.html" %}
+<div style="margin-bottom:20px;">
+  <h2 style="margin-bottom:6px;">{{ run.display_title or run.name }}</h2>
+  <div class="repo-meta-row">
+    <span class="repo-meta-item run-status-{{ run.conclusion or run.status }}">
+      {{ run.conclusion or run.status }}
+    </span>
+    <span class="repo-meta-item">{{ icon("branch", 12) }} {{ run.head_branch }}</span>
+    <span class="repo-meta-item">{{ icon("people", 12) }} {{ run.actor.login if run.actor else '—' }}</span>
+    <span class="repo-meta-item">{{ icon("clock", 12) }} {{ run.created_at }}</span>
+    <a class="repo-meta-item" href="https://{{ host }}/{{ owner }}/{{ repo }}/actions/runs/{{ run.id }}" target="_blank">
+      {{ icon("external-link", 12) }} View on {{ host }}
+    </a>
+  </div>
+</div>
+{% if error %}
+  <p class="error">{{ error }}</p>
+{% elif not log_files %}
+  <div class="empty-state">{{ icon("actions", 24) }}<br>No log files in this run's archive.</div>
+{% else %}
+  {% for lf in log_files %}
+  <div style="margin-bottom:20px;">
+    <div class="file-header">
+      <span class="file-name">{{ lf.name }}</span>
+      <span class="file-meta">{{ '{:,}'.format(lf.size) }} bytes{% if lf.truncated %} — truncated{% endif %}</span>
+    </div>
+    <div class="code-wrap">
+      <pre class="ln-code" style="white-space:pre-wrap;font-size:12px;line-height:1.5;">{{ lf.text }}</pre>
+    </div>
+  </div>
+  {% endfor %}
+{% endif %}
+{% endblock %}

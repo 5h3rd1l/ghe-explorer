@@ -1,0 +1,267 @@
+{% from "icons.html" import icon %}
+{% extends "base.html" %}
+{% block title %}{{ pr.title }} · #{{ number }} · {{ owner }}/{{ repo }}{% endblock %}
+{% block content %}
+{% include "repo_nav.html" %}
+
+{# ── Header ── #}
+<div class="detail-header">
+  <h1 class="detail-title">
+    {{ pr.title }}
+    <span class="detail-number muted">#{{ number }}</span>
+  </h1>
+  <div class="detail-meta-row">
+    {% if pr.merged_at %}
+    <span class="state-badge state-merged">{{ icon("git-merge", 14) }} Merged</span>
+    {% elif pr.state == 'open' %}
+    <span class="state-badge state-open">{{ icon("pull-request", 14) }} Open</span>
+    {% else %}
+    <span class="state-badge state-closed">{{ icon("x-circle", 14) }} Closed</span>
+    {% endif %}
+    <span class="muted">
+      <strong>{{ pr.user.login }}</strong> wants to merge
+      <code>{{ pr.head.label if pr.head else '?' }}</code>
+      into
+      <code>{{ pr.base.label if pr.base else '?' }}</code>
+      &middot; opened <time data-utc="{{ pr.created_at }}">{{ pr.created_at[:10] }}</time>
+      &middot; {{ comments|length + 1 }} comment{{ 's' if (comments|length + 1) != 1 else '' }}
+    </span>
+  </div>
+</div>
+
+{# ── CI Check-runs banner ── #}
+{% if check_runs %}
+<div class="check-runs-bar">
+  {% set pass_count  = check_runs | selectattr('conclusion','equalto','success') | list | length %}
+  {% set fail_count  = check_runs | selectattr('conclusion','in',['failure','timed_out']) | list | length %}
+  {% set pend_count  = check_runs | rejectattr('status','equalto','completed') | list | length %}
+  <div class="check-runs-summary">
+    {% if fail_count %}
+    <span class="cr-dot cr-fail">&#x2715;</span> <strong>{{ fail_count }}</strong> check{{ 's' if fail_count != 1 else '' }} failing
+    {% elif pend_count %}
+    <span class="cr-dot cr-pend">&#x25CF;</span> <strong>{{ pend_count }}</strong> check{{ 's' if pend_count != 1 else '' }} pending
+    {% else %}
+    <span class="cr-dot cr-pass">&#x2713;</span> All <strong>{{ pass_count }}</strong> check{{ 's' if pass_count != 1 else '' }} passed
+    {% endif %}
+  </div>
+  <details class="check-runs-list">
+    <summary style="cursor:pointer;font-size:12px;color:var(--accent);">Show all checks</summary>
+    {% for cr in check_runs %}
+    <div class="check-run-row">
+      {% if cr.conclusion == 'success' %}
+      <span class="cr-dot cr-pass">&#x2713;</span>
+      {% elif cr.conclusion in ['failure','timed_out'] %}
+      <span class="cr-dot cr-fail">&#x2715;</span>
+      {% else %}
+      <span class="cr-dot cr-pend">&#x25CF;</span>
+      {% endif %}
+      <span class="check-run-name">{{ cr.name }}</span>
+      <span class="muted" style="font-size:12px;">{{ cr.conclusion or cr.status }}</span>
+    </div>
+    {% endfor %}
+  </details>
+</div>
+{% endif %}
+
+{# ── Merge status ── #}
+{% if pr.mergeable is not none and pr.state == 'open' %}
+<div class="merge-status {{ 'merge-ok' if pr.mergeable else 'merge-conflict' }}">
+  {% if pr.mergeable %}
+  {{ icon("check-circle",14) }} This branch has no conflicts with the base branch
+  {% else %}
+  {{ icon("x-circle",14) }} This branch has conflicts that must be resolved
+  {% endif %}
+</div>
+{% endif %}
+
+{# ── Two-column: timeline + sidebar ── #}
+<div class="detail-layout">
+  <div class="detail-main">
+
+    {# Original post #}
+    <div class="timeline-item">
+      <img src="/avatar?login={{ pr.user.login }}&s=40" width="40" height="40" class="tl-avatar">
+      <div class="tl-box">
+        <div class="tl-box-header">
+          <strong>{{ pr.user.login }}</strong>
+          <span class="muted" style="font-size:12px;">
+            <time data-utc="{{ pr.created_at }}">{{ pr.created_at[:10] }}</time>
+          </span>
+        </div>
+        <div class="tl-box-body md-body">
+          {% if pr.body_html %}{{ pr.body_html | safe }}{% else %}<em class="muted">No description provided.</em>{% endif %}
+        </div>
+      </div>
+    </div>
+
+    {# Comments #}
+    {% for c in comments %}
+    <div class="timeline-item">
+      <img src="/avatar?login={{ c.user.login }}&s=40" width="40" height="40" class="tl-avatar">
+      <div class="tl-box">
+        <div class="tl-box-header">
+          <strong>{{ c.user.login }}</strong>
+          <span class="muted" style="font-size:12px;">
+            <time data-utc="{{ c.created_at }}">{{ c.created_at[:10] }}</time>
+          </span>
+        </div>
+        <div class="tl-box-body md-body">{{ c.body_html | safe }}</div>
+      </div>
+    </div>
+    {% endfor %}
+
+    {# ── Files changed ── #}
+    {% if files %}
+    <div class="files-changed-header">
+      {{ icon("code", 14) }}
+      Files changed <span class="muted">({{ files|length }})</span>
+      &nbsp;&middot;&nbsp;
+      <span class="diff-add">+{{ files | sum(attribute='additions') }}</span>
+      &nbsp;
+      <span class="diff-del">-{{ files | sum(attribute='deletions') }}</span>
+    </div>
+    {% for f in files %}
+    <details class="diff-file">
+      <summary class="diff-file-header">
+        <span class="diff-file-status diff-file-status-{{ f.status }}">{{ f.status[0].upper() }}</span>
+        <span class="diff-file-name">{{ f.filename }}</span>
+        <span class="muted" style="margin-left:auto;font-size:12px;white-space:nowrap;">
+          <span class="diff-add">+{{ f.additions }}</span>
+          <span class="diff-del">-{{ f.deletions }}</span>
+        </span>
+      </summary>
+      {% if f.patch %}
+      <div class="diff-wrap">
+        <pre class="diff-block">{% for line in f.patch.split('\n') %}<span class="diff-line {{ 'diff-add' if line.startswith('+') else ('diff-del' if line.startswith('-') else ('diff-hunk' if line.startswith('@') else '')) }}">{{ line }}
+</span>{% endfor %}</pre>
+      </div>
+      {% endif %}
+      {% set ic = inline_by_file.get(f.filename, []) %}
+      {% if ic %}
+      <div style="border-top:1px solid var(--border);">
+        {% for rc in ic %}
+        <div class="timeline-item" style="padding:10px 14px;margin:0;border-bottom:1px solid var(--border-muted);">
+          <img src="/avatar?login={{ rc.user.login }}&s=32" width="32" height="32" class="tl-avatar" style="height:32px;">
+          <div class="tl-box" style="flex:1;">
+            <div class="tl-box-header">
+              <strong>{{ rc.user.login }}</strong>
+              <span class="muted" style="font-size:11px;">line {{ rc.original_line or rc.line or '?' }}</span>
+              <span class="muted" style="font-size:11px;margin-left:auto;"><time data-utc="{{ rc.created_at }}">{{ rc.created_at[:10] }}</time></span>
+            </div>
+            <div class="tl-box-body md-body" style="font-size:13px;">{{ rc.body_html | safe }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </details>
+    {% endfor %}
+    {% endif %}
+
+  </div>{# /detail-main #}
+
+  {# ── Sidebar ── #}
+  <aside class="detail-side">
+
+    <div class="side-section">
+      <div class="side-label">Reviewers</div>
+      {% set review_map = {} %}
+      {% for rv in reviews %}
+        {% if rv.state in ('APPROVED','CHANGES_REQUESTED') %}
+          {% set _ = review_map.update({rv.user.login: rv.state}) %}
+        {% endif %}
+      {% endfor %}
+      {% if pr.requested_reviewers or review_map %}
+        {% set shown = [] %}
+        {% for rv in reviews %}
+          {% if rv.user.login not in shown %}
+            {% set _ = shown.append(rv.user.login) %}
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+              <img src="/avatar?login={{ rv.user.login }}&s=20" width="20" height="20" style="border-radius:50%;">
+              <span style="font-size:13px;">{{ rv.user.login }}</span>
+              {% if review_map.get(rv.user.login) == 'APPROVED' %}
+                <span style="color:var(--success);font-size:11px;">{{ icon("check",12) }} Approved</span>
+              {% elif review_map.get(rv.user.login) == 'CHANGES_REQUESTED' %}
+                <span style="color:var(--danger);font-size:11px;">{{ icon("x",12) }} Changes</span>
+              {% endif %}
+            </div>
+          {% endif %}
+        {% endfor %}
+        {% for r in pr.requested_reviewers %}
+          {% if r.login not in shown %}
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+              <img src="/avatar?login={{ r.login }}&s=20" width="20" height="20" style="border-radius:50%;">
+              <span style="font-size:13px;">{{ r.login }}</span>
+              <span class="muted" style="font-size:11px;">Pending</span>
+            </div>
+          {% endif %}
+        {% endfor %}
+      {% else %}
+        <span class="muted" style="font-size:12px;">No reviewers</span>
+      {% endif %}
+    </div>
+
+    <div class="side-section">
+      <div class="side-label">Assignees</div>
+      {% if pr.assignees %}
+        {% for a in pr.assignees %}
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+          <img src="/avatar?login={{ a.login }}&s=20" width="20" height="20" style="border-radius:50%;">
+          <span style="font-size:13px;">{{ a.login }}</span>
+        </div>
+        {% endfor %}
+      {% else %}
+        <span class="muted" style="font-size:12px;">No one assigned</span>
+      {% endif %}
+    </div>
+
+    <div class="side-section">
+      <div class="side-label">Labels</div>
+      {% if pr.labels %}
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+        {% for lbl in pr.labels %}
+        <span class="label-chip" style="background:#{{ lbl.color }}20;border-color:#{{ lbl.color }};color:#{{ lbl.color }};">{{ lbl.name }}</span>
+        {% endfor %}
+        </div>
+      {% else %}
+        <span class="muted" style="font-size:12px;">None yet</span>
+      {% endif %}
+    </div>
+
+    {% if pr.milestone %}
+    <div class="side-section">
+      <div class="side-label">Milestone</div>
+      <span style="font-size:13px;">{{ icon("dot", 12) }} {{ pr.milestone.title }}</span>
+    </div>
+    {% endif %}
+
+    {% if pr.head and pr.base %}
+    <div class="side-section">
+      <div class="side-label">Branches</div>
+      <div style="font-size:12px;line-height:1.8;">
+        <code>{{ pr.head.ref }}</code><br>
+        {{ icon("chevron-right", 12) }} into <code>{{ pr.base.ref }}</code>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if pr.commits is defined %}
+    <div class="side-section">
+      <div class="side-label">Stats</div>
+      <div class="muted" style="font-size:12px;line-height:2;">
+        {{ pr.commits }} commit{{ 's' if pr.commits != 1 else '' }}<br>
+        {{ pr.changed_files }} file{{ 's' if pr.changed_files != 1 else '' }} changed<br>
+        <span class="diff-add">+{{ pr.additions }}</span> / <span class="diff-del">-{{ pr.deletions }}</span>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="side-section">
+      <a href="{{ pr.html_url }}" target="_blank" class="muted" style="font-size:12px;display:flex;align-items:center;gap:4px;">
+        {{ icon("external-link", 12) }} View on {{ host }}
+      </a>
+    </div>
+
+  </aside>
+</div>
+{% endblock %}

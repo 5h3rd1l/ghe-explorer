@@ -1,0 +1,104 @@
+{% from "icons.html" import icon %}
+{% extends "base.html" %}
+{% block title %}Search{% if q %}: {{ q }}{% endif %}{% endblock %}
+{% block content %}
+
+<div style="margin-bottom:16px;">
+  <h2 style="margin:0 0 14px;">{% if q %}Results for "<strong>{{ q }}</strong>"{% else %}Search{% endif %}</h2>
+  <nav style="display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:16px;">
+    {% for t, label, ico in [('code','Code','code'),('repos','Repositories','repo'),('issues','Issues','issue'),('users','Users','people')] %}
+    <a href="?q={{ q }}&org={{ org }}&type={{ t }}"
+       style="padding:8px 16px;font-size:13px;border-bottom:2px solid {{ 'var(--accent)' if stype == t else 'transparent' }};color:{{ 'var(--fg)' if stype == t else 'var(--fg-muted)' }};font-weight:{{ '600' if stype == t else '400' }};text-decoration:none;display:flex;align-items:center;gap:5px;">
+      {{ icon(ico, 14) }} {{ label }}
+    </a>
+    {% endfor %}
+  </nav>
+</div>
+
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+{% if results %}
+
+{# ── Code results ── #}
+{% if stype == 'code' %}
+{% for item in results %}
+<div class="search-result">
+  <div class="search-result-path">
+    {{ icon("file", 14) }}
+    <a href="/repo/{{ item.repository.full_name.split('/')[0] }}/{{ item.repository.full_name.split('/')[1] }}/path/{{ item.path }}">
+      {{ item.repository.full_name }} / {{ item.path }}
+    </a>
+  </div>
+  {% if item.text_matches %}
+  {% for m in item.text_matches[:1] %}
+  <div class="search-result-fragment"><code>{{ m.fragment }}</code></div>
+  {% endfor %}
+  {% endif %}
+</div>
+{% endfor %}
+
+{# ── Repo results ── #}
+{% elif stype == 'repos' %}
+<ul class="repo-list">
+{% for r in results %}
+<li class="repo-list-item">
+  <div class="repo-list-name">
+    {{ icon("repo") }}
+    <a href="/repo/{{ r.full_name.split('/')[0] }}/{{ r.full_name.split('/')[1] }}/">{{ r.full_name }}</a>
+    {% if r.private %}<span class="visibility-badge">private</span>{% endif %}
+  </div>
+  {% if r.description %}<div class="repo-list-desc">{{ r.description }}</div>{% endif %}
+  <div class="repo-list-meta">
+    {% if r.language %}<span class="repo-list-meta-item">{{ icon("dot",12) }} {{ r.language }}</span>{% endif %}
+    <span class="repo-list-meta-item">{{ icon("issue",12) }} {{ r.open_issues_count }} issues</span>
+    {% if r.pushed_at %}<span class="repo-list-meta-item">{{ icon("clock",12) }} <time data-utc="{{ r.pushed_at }}">{{ r.pushed_at[:10] }}</time></span>{% endif %}
+  </div>
+</li>
+{% endfor %}
+</ul>
+
+{# ── Issue results ── #}
+{% elif stype == 'issues' %}
+<div class="item-list">
+{% for i in results %}
+<div class="item-row">
+  <div class="item-state-icon {{ 'item-state-open' if i.state == 'open' else 'item-state-closed' }}">
+    {{ icon("issue" if i.state == 'open' else "issue-closed", 16) }}
+  </div>
+  <div class="item-body">
+    <div class="item-title">
+      <a href="/repo/{{ i.repository_url.split('/repos/')[1].split('/')[0] }}/{{ i.repository_url.split('/repos/')[1].split('/')[1] }}/issues/{{ i.number }}">
+        {{ i.repository_url.split('/repos/')[1] }} #{{ i.number }} — {{ i.title }}
+      </a>
+      {% for lbl in i.labels %}
+      <span class="label-chip" style="background:#{{ lbl.color }}20;border-color:#{{ lbl.color }};color:#{{ lbl.color }};">{{ lbl.name }}</span>
+      {% endfor %}
+    </div>
+    <div class="item-sub">
+      {{ i.state }} &middot; by <strong>{{ i.user.login }}</strong> &middot; {{ i.created_at[:10] }}
+    </div>
+  </div>
+</div>
+{% endfor %}
+</div>
+
+{# ── User results ── #}
+{% elif stype == 'users' %}
+<div class="contrib-grid">
+{% for u in results %}
+<a class="contrib-card" href="/users/{{ u.login }}">
+  <div class="contrib-avatar">
+    <img src="/avatar?login={{ u.login }}&s=64" width="32" height="32">
+  </div>
+  <div class="contrib-info">
+    <div class="login">{{ u.login }}</div>
+  </div>
+</a>
+{% endfor %}
+</div>
+{% endif %}
+
+{% elif q and not error %}
+<div class="empty-state">{{ icon("search", 24) }}<br>No results for "{{ q }}".</div>
+{% endif %}
+{% endblock %}

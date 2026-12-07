@@ -1,0 +1,149 @@
+{% from "icons.html" import icon %}
+{% extends "base.html" %}
+{% block title %}{{ user.login }}{% endblock %}
+{% block content %}
+<div class="user-profile-layout">
+
+  {# ── Left sidebar ── #}
+  <aside class="user-profile-side">
+    <img src="/avatar?login={{ user.login }}&s=120" width="120" height="120"
+         style="border-radius:50%;display:block;margin-bottom:16px;">
+    <h1 style="font-size:20px;font-weight:600;margin:0 0 2px;">{{ user.name or user.login }}</h1>
+    <div class="muted" style="font-size:16px;margin-bottom:12px;">{{ user.login }}</div>
+    {% if user.bio %}
+    <p style="font-size:14px;line-height:1.5;margin-bottom:14px;">{{ user.bio }}</p>
+    {% endif %}
+
+    <div style="font-size:13px;display:flex;flex-direction:column;gap:8px;margin-bottom:16px;">
+      {% if user.company %}
+      <div style="display:flex;align-items:center;gap:6px;">{{ icon("people",14) }} {{ user.company }}</div>
+      {% endif %}
+      {% if user.location %}
+      <div style="display:flex;align-items:center;gap:6px;">{{ icon("dot",14) }} {{ user.location }}</div>
+      {% endif %}
+      {% if user.email %}
+      <div style="display:flex;align-items:center;gap:6px;">{{ icon("key",14) }} {{ user.email }}</div>
+      {% endif %}
+      {% if user.blog %}
+      <div style="display:flex;align-items:center;gap:6px;">{{ icon("external-link",14) }}
+        <a href="{{ user.blog }}" target="_blank">{{ user.blog }}</a></div>
+      {% endif %}
+      {% if user.created_at %}
+      <div class="muted" style="display:flex;align-items:center;gap:6px;">
+        {{ icon("clock",14) }} Joined {{ user.created_at[:10] }}
+      </div>
+      {% endif %}
+    </div>
+
+    <div style="display:flex;gap:16px;font-size:13px;margin-bottom:20px;">
+      <span>{{ icon("people",14) }} <strong>{{ user.followers }}</strong> followers</span>
+      <span><strong>{{ user.following }}</strong> following</span>
+    </div>
+
+    {% if orgs %}
+    <div>
+      <div class="side-label" style="margin-bottom:8px;">Organizations</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;">
+      {% for o in orgs %}
+      <a href="/org/{{ o.login }}" title="{{ o.login }}">
+        <img src="/avatar?login={{ o.login }}&s=32" width="32" height="32" style="border-radius:50%;">
+      </a>
+      {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </aside>
+
+  {# ── Main content ── #}
+  <div class="user-profile-main">
+
+    {# ── Contributed repos (from events) ── #}
+    {% if contrib_repos %}
+    <div class="section-head" style="margin-bottom:12px;">
+      <h2>Active repositories</h2>
+      <span class="muted" style="font-size:12px;">from recent activity</span>
+    </div>
+    <ul class="repo-list" style="margin-bottom:24px;">
+    {% for r in contrib_repos %}
+    {% set parts = r.full_name.split('/') %}
+    <li class="repo-list-item">
+      <div class="repo-list-name">
+        {{ icon("repo") }}
+        <a href="/repo/{{ parts[0] }}/{{ parts[1] }}/">{{ r.full_name }}</a>
+      </div>
+      {% if r.pushed_at %}
+      <div class="repo-list-meta">
+        <span class="repo-list-meta-item">{{ icon("clock",12) }} <time data-utc="{{ r.pushed_at }}">{{ r.pushed_at[:10] }}</time></span>
+      </div>
+      {% endif %}
+    </li>
+    {% endfor %}
+    </ul>
+    {% endif %}
+
+    {# ── Recent activity ── #}
+    {% if events %}
+    <div class="section-head" style="margin-bottom:12px;"><h2>Recent activity</h2></div>
+    <div class="item-list" style="margin-bottom:24px;">
+    {% for ev in events %}
+    {% set rname = ev.repo.name if ev.repo else '' %}
+    {% set parts = rname.split('/') if '/' in rname else ['',''] %}
+    <div class="item-row" style="gap:10px;padding:8px 0;">
+      <div class="item-state-icon" style="color:var(--fg-muted);">
+        {% if ev.type == 'PushEvent' %}{{ icon("commit",14) }}
+        {% elif ev.type == 'PullRequestEvent' %}{{ icon("pull-request",14) }}
+        {% elif ev.type == 'IssuesEvent' %}{{ icon("issue",14) }}
+        {% elif ev.type == 'CreateEvent' %}{{ icon("branch",14) }}
+        {% else %}{{ icon("dot",14) }}{% endif %}
+      </div>
+      <div class="item-body">
+        <div class="item-title" style="font-size:13px;">
+          {{ ev.type | replace('Event','') }}
+          {% if parts[0] and parts[1] %}
+          in <a href="/repo/{{ parts[0] }}/{{ parts[1] }}/">{{ rname }}</a>
+          {% endif %}
+          {% if ev.type == 'PushEvent' and ev.payload.commits %}
+          &mdash; <span class="muted">{{ ev.payload.commits|length }} commit{{ 's' if ev.payload.commits|length != 1 else '' }}</span>
+          {% endif %}
+        </div>
+        <div class="item-sub"><time data-utc="{{ ev.created_at }}">{{ ev.created_at[:10] }}</time></div>
+      </div>
+    </div>
+    {% endfor %}
+    </div>
+    {% endif %}
+
+    {# ── Personal repos (usually empty on GHE) ── #}
+    <div class="section-head" style="margin-bottom:16px;">
+      <h2>Personal repositories <span class="muted" style="font-weight:400;">({{ repos|length }})</span></h2>
+    </div>
+    <ul class="repo-list">
+    {% for r in repos %}
+    <li class="repo-list-item">
+      <div class="repo-list-name">
+        {{ icon("repo") }}
+        <a href="/repo/{{ r.owner.login }}/{{ r.name }}/">{{ r.owner.login }}/{{ r.name }}</a>
+        {% if r.private %}
+        <span class="visibility-badge">private</span>
+        {% endif %}
+      </div>
+      {% if r.description %}
+      <div class="repo-list-desc">{{ r.description }}</div>
+      {% endif %}
+      <div class="repo-list-meta">
+        {% if r.language %}
+        <span class="repo-list-meta-item">{{ icon("dot",12) }} {{ r.language }}</span>
+        {% endif %}
+        {% if r.pushed_at %}
+        <span class="repo-list-meta-item">{{ icon("clock",12) }} <time data-utc="{{ r.pushed_at }}">{{ r.pushed_at[:10] }}</time></span>
+        {% endif %}
+      </div>
+    </li>
+    {% else %}
+    <li class="muted" style="padding:16px 0;">No public repositories.</li>
+    {% endfor %}
+    </ul>
+  </div>
+
+</div>
+{% endblock %}

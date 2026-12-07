@@ -1,0 +1,45 @@
+{% from "icons.html" import icon %}
+{% extends "base.html" %}
+{% block title %}Recent Activity{% endblock %}
+{% block content %}
+<div class="section-head">
+  <h1 class="page-title" style="margin:0;">Recent Activity</h1>
+  <span class="muted" style="font-size:13px;">Last push across all organizations</span>
+</div>
+<table class="data-table">
+  <thead><tr>
+    <th>When</th>
+    <th>Repository</th>
+    <th>Latest commit</th>
+    <th>Author</th>
+    <th>SHA</th>
+  </tr></thead>
+  <tbody>
+  {% for row in rows %}
+  {% set r = row.repo %}
+  {% set c = row.commit %}
+  <tr>
+    <td class="muted" style="white-space:nowrap;">
+      {% if r.pushed_at %}
+      <time data-utc="{{ r.pushed_at }}">{{ r.pushed_at[:16].replace('T',' ') }}</time>
+      {% else %}—{% endif %}
+    </td>
+    <td>
+      <span class="muted">{{ r.owner.login }}/</span><a href="/repo/{{ r.owner.login }}/{{ r.name }}/">{{ r.name }}</a>
+    </td>
+    <td style="max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+      {% if c %}
+      <a href="/repo/{{ r.owner.login }}/{{ r.name }}/commit/{{ c.sha }}">{{ c.commit.message.split('\n')[0][:80] }}</a>
+      {% else %}—{% endif %}
+    </td>
+    <td class="muted">{{ c.commit.author.name if c else '—' }}</td>
+    <td>
+      {% if c %}
+      <a class="item-sha-link" href="/repo/{{ r.owner.login }}/{{ r.name }}/commits">{{ c.sha[:7] }}</a>
+      {% else %}—{% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

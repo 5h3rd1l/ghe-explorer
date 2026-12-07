@@ -1,0 +1,25 @@
+{% from "icons.html" import icon %}
+{% extends "base.html" %}
+{% block title %}Branches · {{ owner }}/{{ repo }}{% endblock %}
+{% block content %}
+{% include "repo_nav.html" %}
+<div class="section-head">
+  <h2>Branches <span class="muted" style="font-weight:400;">({{ branches|length }})</span></h2>
+  <a class="btn-sm" href="/repo/{{ owner }}/{{ repo }}/compare">{{ icon("code",12) }} Compare</a>
+</div>
+<div class="branch-list">
+{% for b in branches %}
+<div class="branch-row">
+  {{ icon("branch", 14) }}
+  <a class="branch-name-link" href="/repo/{{ owner }}/{{ repo }}/?ref={{ b.name }}">{{ b.name }}</a>
+  {% if b.name == default_branch %}<span class="default-chip">default</span>{% endif %}
+  <span style="margin-left:auto;display:flex;align-items:center;gap:8px;">
+    {% if b.commit %}
+    <a class="item-sha-link" href="/repo/{{ owner }}/{{ repo }}/commit/{{ b.commit.sha }}">{{ b.commit.sha[:7] }}</a>
+    {% endif %}
+    <a class="btn-sm" href="/repo/{{ owner }}/{{ repo }}/commits?ref={{ b.name }}">History</a>
+  </span>
+</div>
+{% endfor %}
+</div>
+{% endblock %}

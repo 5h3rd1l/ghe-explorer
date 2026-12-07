@@ -1,0 +1,46 @@
+{% from "icons.html" import icon %}
+{% extends "base.html" %}
+{% block title %}Releases · {{ owner }}/{{ repo }}{% endblock %}
+{% block content %}
+{% include "repo_nav.html" %}
+<div class="section-head">
+  <h2>Releases &amp; Tags</h2>
+</div>
+{% if releases %}
+{% for r in releases %}
+<div class="release-row">
+  <div style="flex:1;min-width:0;">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+      <a class="release-tag" href="/repo/{{ owner }}/{{ repo }}/releases/tag/{{ r.tag_name }}">{{ icon("tag", 13) }} {{ r.tag_name }}</a>
+      {% if r.name and r.name != r.tag_name %}
+      <a href="/repo/{{ owner }}/{{ repo }}/releases/tag/{{ r.tag_name }}" style="font-size:14px;font-weight:600;color:var(--fg);">{{ r.name }}</a>
+      {% endif %}
+      {% if r.prerelease %}<span class="visibility-badge" style="border-color:var(--attention);color:var(--attention);">pre-release</span>{% endif %}
+      {% if r.draft %}<span class="visibility-badge">draft</span>{% endif %}
+    </div>
+    <div class="muted" style="font-size:12px;margin-bottom:6px;">
+      {{ icon("clock", 12) }} {{ r.published_at[:10] if r.published_at else r.created_at[:10] }}
+      &nbsp;&middot;&nbsp; {{ icon("people", 12) }} {{ r.author.login if r.author else '—' }}
+    </div>
+    {% if r.body %}
+    <div class="muted" style="font-size:13px;line-height:1.5;white-space:pre-wrap;">{{ r.body[:400] }}{% if r.body|length > 400 %}…{% endif %}</div>
+    {% endif %}
+  </div>
+  <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end;">
+    {% if r.target_commitish %}
+    <span class="release-sha">{{ icon("branch", 12) }} {{ r.target_commitish[:7] }}</span>
+    {% endif %}
+    {% if r.zipball_url %}
+    <a class="btn-sm" href="{{ r.zipball_url }}">Source (zip)</a>
+    {% endif %}
+  </div>
+</div>
+{% endfor %}
+{% else %}
+<div class="empty-state">{{ icon("tag", 24) }}<br>No releases or tags found.</div>
+{% endif %}
+<div class="pager">
+  {% if page > 1 %}<a class="btn-sm" href="?page={{ page-1 }}">&larr; Previous</a>{% else %}<span></span>{% endif %}
+  {% if has_next %}<a class="btn-sm" href="?page={{ page+1 }}">Next &rarr;</a>{% endif %}
+</div>
+{% endblock %}

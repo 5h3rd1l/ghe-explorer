@@ -1,0 +1,26 @@
+{% from "icons.html" import icon %}
+{% extends "base.html" %}
+{% block title %}Members · {{ org }}{% endblock %}
+{% block content %}
+{% include "org_nav.html" %}
+<div class="section-head" style="margin-bottom:20px;">
+  <h2>Members <span class="muted" style="font-weight:400;">({{ members|length }})</span></h2>
+</div>
+{% if members %}
+<div class="contrib-grid">
+{% for m in members %}
+<a class="contrib-card" href="/users/{{ m.login }}">
+  <div class="contrib-avatar">
+    <img src="/avatar?login={{ m.login }}&s=64" alt="{{ m.login }}" width="32" height="32">
+  </div>
+  <div class="contrib-info">
+    <div class="login">{{ m.login }}</div>
+    <div class="commits muted">{{ icon("people", 12) }} member</div>
+  </div>
+</a>
+{% endfor %}
+</div>
+{% else %}
+<div class="empty-state">{{ icon("people", 24) }}<br>No public members visible.</div>
+{% endif %}
+{% endblock %}

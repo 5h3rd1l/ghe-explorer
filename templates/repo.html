@@ -1,0 +1,220 @@
+{% from "icons.html" import icon %}
+{% extends "base.html" %}
+{% block title %}{{ owner }}/{{ repo }}{% if subpath %}/{{ subpath }}{% endif %}{% endblock %}
+{% block content %}
+{% include "repo_nav.html" %}
+
+{# Branch picker + path breadcrumb #}
+<div class="branch-toolbar">
+  <form method="get" style="display:inline-flex;align-items:center;gap:6px;">
+    {{ icon("branch", 14) }}
+    <select class="branch-select" name="ref" onchange="this.form.submit()">
+      {% for b in branch_names %}
+      <option value="{{ b }}" {{ 'selected' if b == current_ref else '' }}>{{ b }}</option>
+      {% endfor %}
+    </select>
+  </form>
+  {% if crumbs %}
+  <div class="path-crumbs">
+    <a href="/repo/{{ owner }}/{{ repo }}/?ref={{ current_ref }}">{{ repo }}</a>
+    {% for c in crumbs %}
+    &nbsp;/&nbsp;<a href="/repo/{{ owner }}/{{ repo }}/path/{{ crumbs[:loop.index]|join('/') }}?ref={{ current_ref }}">{{ c }}</a>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+
+{% if is_dir %}
+<div class="two-col">
+  <div class="two-col-main">
+
+    {# File tree #}
+    <table class="file-tree">
+      <thead>
+        <tr>
+          <th class="col-name">Name</th>
+          <th>Blob SHA</th>
+          <th class="col-size">Size</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for e in entries %}
+        <tr>
+          <td class="col-name">
+            <div class="file-entry-name">
+              {% if e.type == 'dir' %}
+                {{ icon("folder", 16) }}
+                <a href="/repo/{{ owner }}/{{ repo }}/path/{{ e.path }}?ref={{ current_ref }}">{{ e.name }}</a>
+              {% else %}
+                {{ icon("file", 16) }}
+                <a href="/repo/{{ owner }}/{{ repo }}/path/{{ e.path }}?ref={{ current_ref }}">{{ e.name }}</a>
+              {% endif %}
+            </div>
+          </td>
+          <td class="file-sha-cell">{{ e.sha[:12] if e.sha else '—' }}</td>
+          <td class="col-size muted">{{ '{:,}'.format(e.size) if e.type == 'file' and e.size else '—' }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+
+    {# README #}
+    {% if readme_html %}
+    <div class="readme-wrap">
+      <div class="readme-header">{{ icon("file") }} README</div>
+      <div class="readme-body">{{ readme_html | safe }}</div>
+    </div>
+    {% endif %}
+
+  </div>{# /two-col-main #}
+
+  {# About sidebar #}
+  <div class="two-col-side">
+    <div class="about-box">
+      <h3>About</h3>
+      {% if details.description %}
+      <div class="description" style="font-size:14px;line-height:1.5;margin-bottom:12px;">{{ details.description }}</div>
+      {% else %}
+      <div class="muted" style="font-size:13px;margin-bottom:12px;font-style:italic;">No description provided.</div>
+      {% endif %}
+      {% if details.homepage %}
+      <div class="about-stat">{{ icon("external-link", 14) }} <a href="{{ details.homepage }}" target="_blank">{{ details.homepage }}</a></div>
+      {% endif %}
+      {% if details.topics %}
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
+        {% for t in details.topics %}
+        <span style="font-size:12px;padding:2px 10px;border-radius:2em;background:rgba(31,111,235,.15);color:var(--accent);border:1px solid rgba(31,111,235,.3);">{{ t }}</span>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% if lang_bar %}
+      <div class="lang-bar" style="margin-bottom:8px;">
+        {% for l in lang_bar %}
+        <div class="lang-seg lc-{{ loop.index0 % 10 }}" style="width:{{ l.pct }}%;" title="{{ l.name }} {{ l.pct }}%"></div>
+        {% endfor %}
+      </div>
+      <div class="lang-legend" style="margin-bottom:12px;">
+        {% for l in lang_bar %}
+        <span class="lang-item">
+          <span class="lang-dot lc-{{ loop.index0 % 10 }}"></span>
+          {{ l.name }}
+          <span class="lang-pct">{{ l.pct }}%</span>
+        </span>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% if details.pushed_at %}
+      <div class="about-stat">{{ icon("clock", 14) }} Last push <strong>{{ details.pushed_at[:10] }}</strong></div>
+      {% endif %}
+      {% if details.size is defined %}
+      <div class="about-stat">{{ icon("package", 14) }} <strong>{{ '{:,}'.format(details.size) }}</strong> KB</div>
+      {% endif %}
+      {% if details.open_issues_count %}
+      <div class="about-stat">{{ icon("issue", 14) }} <strong>{{ details.open_issues_count }}</strong> open issues</div>
+      {% endif %}
+      {% if details.default_branch %}
+      <div class="about-stat">{{ icon("branch", 14) }} Default: <strong>{{ details.default_branch }}</strong></div>
+      {% endif %}
+      {% if details.forks_count %}
+      <div class="about-stat">
+        <a href="/repo/{{ owner }}/{{ repo }}/forks" style="color:var(--fg-muted);display:flex;align-items:center;gap:5px;">
+          {{ icon("repo", 14) }} <strong>{{ details.forks_count }}</strong> forks
+        </a>
+      </div>
+      {% endif %}
+      {% if details.subscribers_count %}
+      <div class="about-stat">
+        <a href="/repo/{{ owner }}/{{ repo }}/watchers" style="color:var(--fg-muted);display:flex;align-items:center;gap:5px;">
+          {{ icon("people", 14) }} <strong>{{ details.subscribers_count }}</strong> watching
+        </a>
+      </div>
+      {% endif %}
+    </div>
+    <div style="font-size:12px;display:flex;flex-direction:column;gap:6px;">
+      <a class="btn-sm" style="justify-content:center;"
+         href="/repo/{{ owner }}/{{ repo }}/archive/{{ current_ref }}">
+        {{ icon("package", 12) }} Download ZIP
+      </a>
+      <a class="btn-sm" style="justify-content:center;"
+         href="https://{{ host }}/{{ owner }}/{{ repo }}" target="_blank">
+        {{ icon("external-link", 12) }} View on {{ host }}
+      </a>
+    </div>
+  </div>
+
+</div>{# /two-col #}
+
+{% else %}{# Single file view #}
+
+<div class="file-header">
+  <span class="file-name">{{ file_name }}</span>
+  {% if line_count is defined and not too_large and text is not none %}
+  <span class="file-meta">{{ line_count }} lines</span>
+  {% endif %}
+  <span class="file-meta">{{ '{:,}'.format(size) }} bytes</span>
+  {% if blob_sha %}
+  <span class="file-meta" title="Git blob SHA — SHA-1 of &quot;blob &lt;size&gt;\0&lt;content&gt;&quot;">
+    SHA: <span class="file-sha-display">{{ blob_sha }}</span>
+  </span>
+  {% endif %}
+  {% if not too_large and text is not none %}
+  <button class="btn-sm" onclick="
+    navigator.clipboard.writeText(document.getElementById('fc').innerText)
+      .then(()=>{this.textContent='Copied';setTimeout(()=>{this.innerHTML='<svg width=&quot;12&quot; height=&quot;12&quot; viewBox=&quot;0 0 16 16&quot; fill=&quot;currentColor&quot;><path d=&quot;M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25ZM5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z&quot;/></svg> Copy';},1800);});
+  ">
+    {{ icon("copy", 12) }} Copy
+  </button>
+  {% endif %}
+  <a class="btn-sm" href="/repo/{{ owner }}/{{ repo }}/raw/{{ subpath }}">Raw</a>
+  <a class="btn-sm" href="/repo/{{ owner }}/{{ repo }}/blame/{{ current_ref }}/{{ subpath }}">{{ icon("people", 12) }} Blame</a>
+  <a class="btn-sm" href="/repo/{{ owner }}/{{ repo }}/commits/{{ current_ref }}/{{ subpath }}">{{ icon("commit", 12) }} History</a>
+  <a class="btn-sm" href="https://{{ host }}/{{ owner }}/{{ repo }}/blob/{{ current_ref }}/{{ subpath }}" target="_blank">{{ icon("external-link", 12) }}</a>
+</div>
+<div class="code-wrap">
+{% if too_large %}
+  <p class="muted" style="padding:16px;">File too large to display ({{ '{:,}'.format(size) }} bytes). Use Raw.</p>
+{% elif text is none %}
+  <p class="muted" style="padding:16px;">Binary file — not rendered.</p>
+{% else %}
+  <div class="line-numbers">
+    <div class="ln-nums">{{ line_nums }}</div>
+    <div class="ln-code"><code id="fc" class="{{ file_name.rsplit('.',1)[-1] if '.' in file_name else 'plaintext' }}">{{ text }}</code></div>
+  </div>
+{% endif %}
+</div>
+
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+// Line-number anchors: click a line number to set #Ln in URL and highlight
+(function(){
+  const nums = document.querySelector('.ln-nums');
+  const codeEl = document.querySelector('#fc');
+  if (!nums || !codeEl) return;
+  const lines = codeEl.textContent.split('\n');
+  nums.innerHTML = lines.map((_,i) =>
+    `<span id="L${i+1}" data-ln="${i+1}">${i+1}</span>`
+  ).join('');
+  function highlightLine(n) {
+    document.querySelectorAll('.ln-nums span').forEach(s => s.style.background = '');
+    document.querySelectorAll('.highlighted-line').forEach(el => el.classList.remove('highlighted-line'));
+    const sp = document.getElementById('L'+n);
+    if (sp) sp.style.background = 'rgba(210,153,34,.3)';
+  }
+  nums.addEventListener('click', e => {
+    const sp = e.target.closest('[data-ln]');
+    if (!sp) return;
+    const n = sp.dataset.ln;
+    location.hash = 'L' + n;
+    highlightLine(n);
+  });
+  if (location.hash.match(/^#L\d+$/)) {
+    const n = location.hash.slice(2);
+    highlightLine(n);
+    const el = document.getElementById('L'+n);
+    if (el) el.scrollIntoView({block:'center'});
+  }
+})();
+</script>
+{% endblock %}

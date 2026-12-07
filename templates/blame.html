@@ -1,0 +1,59 @@
+{% from "icons.html" import icon %}
+{% extends "base.html" %}
+{% block title %}Blame · {{ filepath }} · {{ owner }}/{{ repo }}{% endblock %}
+{% block content %}
+{% include "repo_nav.html" %}
+
+<div style="margin-bottom:14px;display:flex;align-items:center;gap:10px;font-size:13px;">
+  <a href="/repo/{{ owner }}/{{ repo }}/">{{ owner }}/{{ repo }}</a>
+  {{ icon("chevron-right",12) }}
+  <a href="/repo/{{ owner }}/{{ repo }}/tree/{{ ref }}/{{ filepath.rsplit('/',1)[0] if '/' in filepath else '' }}">{{ filepath }}</a>
+  <span class="muted">— Blame</span>
+  <a class="btn-sm" style="margin-left:auto;" href="/repo/{{ owner }}/{{ repo }}/tree/{{ ref }}/{{ filepath }}">
+    {{ icon("file",12) }} View file
+  </a>
+  <a class="btn-sm" href="/repo/{{ owner }}/{{ repo }}/commits/{{ ref }}/{{ filepath }}">
+    {{ icon("commit",12) }} History
+  </a>
+</div>
+
+{% if blame_error %}
+<div class="error" style="margin-bottom:16px;">{{ blame_error }}
+  <a href="/repo/{{ owner }}/{{ repo }}/commits/{{ ref }}/{{ filepath }}">View file history instead.</a>
+</div>
+{% endif %}
+<div class="blame-table">
+{% set line_num = namespace(val=1) %}
+{% for chunk in blame %}
+{% set c = chunk.commit %}
+<div class="blame-chunk">
+  <div class="blame-commit-col">
+    <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px;">
+      <img src="/avatar?login={{ c.author.login if c.author else c.committer.login }}&s=20"
+           width="20" height="20" style="border-radius:50%;">
+      <a href="/users/{{ c.author.login if c.author else '' }}" style="font-size:12px;font-weight:600;">
+        {{ c.author.login if c.author else (c.commit.author.name if c.commit else '?') }}
+      </a>
+    </div>
+    <div style="font-size:11px;color:var(--fg-muted);line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px;"
+         title="{{ c.commit.message.split('\n')[0] if c.commit else '' }}">
+      <a href="/repo/{{ owner }}/{{ repo }}/commit/{{ c.sha }}">{{ c.sha[:7] }}</a>
+      {{ c.commit.message.split('\n')[0][:40] if c.commit else '' }}
+    </div>
+    <div class="muted" style="font-size:11px;">
+      <time data-utc="{{ c.commit.author.date if c.commit else '' }}">{{ (c.commit.author.date or '')[:10] }}</time>
+    </div>
+  </div>
+  <div class="blame-lines-col">
+    {% for line in chunk.lines %}
+    <div class="blame-line">
+      <span class="blame-lineno">{{ line_num.val }}</span>
+      <code class="blame-code">{{ line }}</code>
+    </div>
+    {% set line_num.val = line_num.val + 1 %}
+    {% endfor %}
+  </div>
+</div>
+{% endfor %}
+</div>
+{% endblock %}

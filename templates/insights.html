@@ -1,0 +1,124 @@
+{% from "icons.html" import icon %}
+{% extends "base.html" %}
+{% block title %}Insights · {{ owner }}/{{ repo }}{% endblock %}
+{% block content %}
+{% include "repo_nav.html" %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+
+{% if still_computing %}
+<div class="empty-state" style="padding:48px;">
+  {{ icon("clock", 24) }}<br>
+  GitHub is computing repository statistics — this can take up to 30 seconds.<br>
+  <a href="" style="color:var(--accent);margin-top:8px;display:inline-block;">Refresh to try again.</a>
+</div>
+{% else %}
+
+{# ── Commit Activity (last 52 weeks) ── #}
+{% if commit_act %}
+<div class="card" style="margin-bottom:24px;">
+  <div class="card-header">{{ icon("commit",14) }} Commit activity — last 52 weeks</div>
+  <div class="card-body" style="padding:16px;">
+    <canvas id="commitChart" height="80"></canvas>
+  </div>
+</div>
+<script>
+(function(){
+  const data = {{ commit_act | tojson }};
+  const labels = data.map((_,i) => {
+    const d = new Date(data[i].week * 1000);
+    return d.toLocaleDateString('en-CA', {month:'short', day:'numeric'});
+  });
+  const totals = data.map(w => w.total);
+  new Chart(document.getElementById('commitChart'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Commits',
+        data: totals,
+        backgroundColor: 'rgba(88,166,255,0.5)',
+        borderColor: '#58a6ff',
+        borderWidth: 1,
+        borderRadius: 2,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#8b949e', maxTicksLimit: 12 }, grid: { color: '#21262d' } },
+        y: { ticks: { color: '#8b949e' }, grid: { color: '#21262d' }, beginAtZero: true }
+      }
+    }
+  });
+})();
+</script>
+{% endif %}
+
+{# ── Code Frequency ── #}
+{% if code_freq %}
+<div class="card" style="margin-bottom:24px;">
+  <div class="card-header">{{ icon("code",14) }} Code frequency — additions &amp; deletions</div>
+  <div class="card-body" style="padding:16px;">
+    <canvas id="codeFreqChart" height="80"></canvas>
+  </div>
+</div>
+<script>
+(function(){
+  const raw = {{ code_freq | tojson }};
+  const labels = raw.map(r => {
+    const d = new Date(r[0] * 1000);
+    return d.toLocaleDateString('en-CA', {month:'short', year:'2-digit'});
+  });
+  new Chart(document.getElementById('codeFreqChart'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Additions', data: raw.map(r=>r[1]),
+          backgroundColor: 'rgba(63,185,80,0.5)', borderColor: '#3fb950', borderWidth:1, borderRadius:2 },
+        { label: 'Deletions', data: raw.map(r=>Math.abs(r[2])),
+          backgroundColor: 'rgba(248,81,73,0.4)', borderColor: '#f85149', borderWidth:1, borderRadius:2 },
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { color: '#8b949e' } } },
+      scales: {
+        x: { ticks: { color: '#8b949e', maxTicksLimit: 16 }, grid: { color: '#21262d' } },
+        y: { ticks: { color: '#8b949e' }, grid: { color: '#21262d' }, beginAtZero: true }
+      }
+    }
+  });
+})();
+</script>
+{% endif %}
+
+{# ── Top contributors ── #}
+{% if contributors %}
+<div class="card">
+  <div class="card-header">{{ icon("people",14) }} Top contributors by commits</div>
+  <div class="card-body" style="padding:0;">
+    {% for c in contributors %}
+    <div class="contributor-row">
+      <img src="/avatar?login={{ c.author.login if c.author else 'ghost' }}&s=32" width="24" height="24" style="border-radius:50%;flex-shrink:0;">
+      <a href="/users/{{ c.author.login if c.author else 'ghost' }}" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+        {{ c.author.login if c.author else '(ghost)' }}
+      </a>
+      <div class="contrib-bar-wrap">
+        {% set max_total = contributors[0].total %}
+        <div class="contrib-bar" style="width:{{ ((c.total / max_total) * 200)|int }}px;"></div>
+      </div>
+      <span class="muted" style="font-size:12px;min-width:40px;text-align:right;">{{ c.total }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{% if not commit_act and not code_freq and not contributors %}
+<div class="empty-state">{{ icon("activity",24) }}<br>No statistics available for this repository.</div>
+{% endif %}
+
+{% endif %}
+{% endblock %}

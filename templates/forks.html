@@ -1,0 +1,31 @@
+{% from "icons.html" import icon %}
+{% extends "base.html" %}
+{% block title %}Forks · {{ owner }}/{{ repo }}{% endblock %}
+{% block content %}
+{% include "repo_nav.html" %}
+<div class="section-head" style="margin-bottom:20px;">
+  <h2>Forks <span class="muted" style="font-weight:400;">({{ forks|length }})</span></h2>
+</div>
+{% if forks %}
+<ul class="repo-list">
+{% for f in forks %}
+<li class="repo-list-item">
+  <div class="repo-list-name">
+    <img src="/avatar?login={{ f.owner.login }}&s=20" width="20" height="20" style="border-radius:50%;">
+    <a href="/repo/{{ f.full_name.split('/')[0] }}/{{ f.full_name.split('/')[1] }}/">{{ f.full_name }}</a>
+    {% if f.private %}<span class="visibility-badge">private</span>{% endif %}
+  </div>
+  {% if f.description %}
+  <div class="repo-list-desc">{{ f.description }}</div>
+  {% endif %}
+  <div class="repo-list-meta">
+    {% if f.language %}<span class="repo-list-meta-item">{{ icon("dot",12) }} {{ f.language }}</span>{% endif %}
+    <span class="repo-list-meta-item">{{ icon("clock",12) }} <time data-utc="{{ f.pushed_at }}">{{ f.pushed_at[:10] if f.pushed_at else '—' }}</time></span>
+  </div>
+</li>
+{% endfor %}
+</ul>
+{% else %}
+<div class="empty-state">{{ icon("repo",24) }}<br>No forks yet.</div>
+{% endif %}
+{% endblock %}

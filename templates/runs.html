@@ -1,0 +1,26 @@
+{% from "icons.html" import icon %}
+{% extends "base.html" %}
+{% block title %}Actions · {{ owner }}/{{ repo }}{% endblock %}
+{% block content %}
+{% include "repo_nav.html" %}
+<table class="data-table">
+  <thead><tr>
+    <th>Run</th><th>Status</th><th>Branch</th><th>Actor</th><th>Started</th>
+  </tr></thead>
+  <tbody>
+  {% for r in runs %}
+  <tr>
+    <td><a href="/repo/{{ owner }}/{{ repo }}/runs/{{ r.id }}">{{ r.display_title or r.name }}</a></td>
+    <td class="run-status-{{ r.conclusion or r.status }}">{{ r.conclusion or r.status }}</td>
+    <td><code>{{ r.head_branch }}</code></td>
+    <td>{{ r.actor.login if r.actor else '—' }}</td>
+    <td class="muted">{{ r.created_at[:16].replace('T',' ') }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<div class="pager">
+  {% if page > 1 %}<a class="btn-sm" href="?page={{ page-1 }}">&larr; Newer</a>{% else %}<span></span>{% endif %}
+  {% if has_next %}<a class="btn-sm" href="?page={{ page+1 }}">Older &rarr;</a>{% endif %}
+</div>
+{% endblock %}
