@@ -4,6 +4,20 @@ A read-only, GitHub-like web UI for any GitHub Enterprise Server (GHE) or GitHub
 
 ![Python](https://img.shields.io/badge/python-3.9%2B-blue) ![Flask](https://img.shields.io/badge/flask-3.x-lightgrey) ![License](https://img.shields.io/badge/license-MIT-green)
 
+## When to use this
+
+The main use case is **during a penetration test or security assessment** when you've recovered a GitHub or GHE Personal Access Token (PAT) from somewhere — a leaked `.env` file, a CI/CD log, a Docker build layer, Loki logs, a misconfigured secrets manager, a public S3 bucket, etc. — and you want to understand what that token actually has access to without manually scripting API calls.
+
+Drop the token in, open the browser, and you get a full GitHub-like interface: browse every org and repo the token can read, inspect source code, pull request history, CI runs, secrets lists, contributor graphs, and more. Everything is read-only. The token never leaves your machine.
+
+Useful for:
+- **Pentesters** — quickly map blast radius of a found PAT before writing it up
+- **Red teamers** — explore a GHE instance during an authorized engagement
+- **Defenders / blue team** — verify what a suspected-compromised token could have seen
+- **Developers** — browse a private GHE instance without leaving the terminal environment
+
+> **Authorization required.** Only use this against instances you are authorized to access. A PAT found during an engagement is in scope for that engagement only.
+
 ## Features
 
 - Browse orgs, repos, files, commits, branches, tags
@@ -16,7 +30,7 @@ A read-only, GitHub-like web UI for any GitHub Enterprise Server (GHE) or GitHub
 - File blame, raw view, line-anchor links (`#L42`)
 - Download ZIP for any ref
 - Keyboard shortcuts (`?` to list)
-- Arabia Standard Time timestamps (configurable in `base.html`)
+- Timestamps in configurable timezone (default: Arabia Standard Time — change in `base.html`)
 
 ## Requirements
 
@@ -60,16 +74,19 @@ export GHE_TOKEN=ghp_yourtoken
 
 A fine-grained PAT with **Contents (read)**, **Pull requests (read)**, **Issues (read)** works for most pages.
 
+Classic PATs: `repo` + `read:org` + `read:user` covers everything.
+
 ## Works with
 
 - GitHub Enterprise Server 3.x (tested on 3.21)
-- GitHub.com (set `GHE_HOST=api.github.com` and adjust `BASE_URL` in `app.py` — the REST API is compatible)
+- GitHub.com (`GHE_HOST=github.com`)
 
 ## Notes
 
 - The server caches API responses for 60 seconds in-process to stay under rate limits.
 - Large files (>1 MB) are shown as "too large — use Raw".
 - The GHE blame REST endpoint returns 404 on some GHE versions; the UI falls back gracefully.
+- Runs on `127.0.0.1:5000` by default — not exposed to the network.
 
 ## License
 
